@@ -466,9 +466,16 @@ void drawBuildGhost(flecs::entity site, const Transform &transform,
   draw_list->AddRectFilled(min, max, fill);
   draw_list->AddRect(min, max, outline, 0, 0, 2.0F);
 
-  const auto tooltip = ghostTooltip(prefab, mode, placement, validation);
+  auto world = site.world();
+  const bool show_provenance =
+      world.has<DebugFlags>() && world.get<DebugFlags>().prefab_provenance;
+  const auto tooltip =
+      ghostTooltip(prefab, mode, placement, validation, show_provenance);
   ImGui::BeginTooltip();
   ImGui::TextUnformatted(tooltip.title.c_str());
+  if (!tooltip.provenance.empty()) {
+    ImGui::TextColored(ImColor(255, 180, 0), "%s", tooltip.provenance.c_str());
+  }
   ImGui::TextUnformatted(tooltip.size.c_str());
   if (!tooltip.problem.empty()) {
     ImGui::TextColored({1.0F, 0.4F, 0.4F, 1.0F}, "%s", tooltip.problem.c_str());
