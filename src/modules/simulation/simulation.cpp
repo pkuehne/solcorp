@@ -40,6 +40,7 @@ SimulationModule::SimulationModule(flecs::world &world) {
       "show_metrics_window", &DeveloperWindow::show_metrics_window);
   world.component<DebugFlags>()
       .member("prefab_provenance", &DebugFlags::prefab_provenance)
+      .member("site_hover", &DebugFlags::site_hover)
       .add(flecs::Singleton);
   world.component<TargetOrbit>()
       .member("altitude", &TargetOrbit::altitude)

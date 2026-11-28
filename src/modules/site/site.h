@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <flecs.h>
 #include <optional>
+#include <string>
+#include <vector>
 
 struct Rocket;
 struct Point;
@@ -79,6 +81,16 @@ struct HoverCell {
 
 std::optional<SiteLocation> cellAt(const Point &site_origin, const Site &site,
                                    const Point &point);
+
+/// @brief An entity's own ids as display text, each list sorted
+struct EntityIds {
+  std::vector<std::string> components;
+  /// "Relationship: target"
+  std::vector<std::string> relationships;
+};
+
+/// @brief Unnamed entities show as "#id"; name and symbol pairs are left out
+EntityIds describeEntityIds(flecs::entity entity);
 
 void systemCreateSitePrefabs(flecs::iter &);
 void systemCreateSiteWindows(flecs::iter &it);
