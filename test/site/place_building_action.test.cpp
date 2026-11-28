@@ -451,6 +451,43 @@ SCENARIO("buildingAt finds the building covering a cell", "[site]") {
   }
 }
 
+SCENARIO("entitiesAt lists every site entity covering a cell", "[site]") {
+  SiteFixture f;
+  f.world.entity("Hall")
+      .child_of(f.site)
+      .add<Building>()
+      .set<SiteLocation>({.x = 2, .y = 1})
+      .set<Footprint>({.w = 2, .h = 3});
+  f.world.entity("Road")
+      .child_of(f.site)
+      .set<ConnectorTile>({})
+      .set<SiteLocation>({.x = 5, .y = 5});
+  f.world.entity("Overlay").child_of(f.site).set<SiteLocation>(
+      {.x = 5, .y = 5});
+  f.world.entity("Elsewhere").set<SiteLocation>({.x = 4, .y = 4});
+
+  struct Case {
+    SiteLocation cell;
+    std::vector<std::string> expected;
+  };
+  auto [cell, expected] = GENERATE(values<Case>({
+      {{.x = 2, .y = 1}, {"Hall"}},
+      {{.x = 3, .y = 3}, {"Hall"}},
+      {{.x = 4, .y = 1}, {}},
+      {{.x = 5, .y = 5}, {"Road", "Overlay"}},
+      {{.x = 4, .y = 4}, {}},
+  }));
+  CAPTURE(cell.x, cell.y);
+
+  THEN("the entities covering it are found, in child order") {
+    std::vector<std::string> names;
+    for (auto entity : entitiesAt(f.site, cell)) {
+      names.emplace_back(entity.name().c_str());
+    }
+    CHECK(names == expected);
+  }
+}
+
 SCENARIO("PlaceConnectorAction validates where a road may go",
          "[action][site]") {
   SiteFixture f;
