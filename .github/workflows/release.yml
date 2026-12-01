@@ -24,7 +24,7 @@ jobs:
           submodules: recursive
 
       - name: Install Nix
-        uses: nixbuild/nix-quick-install-action@v35
+        uses: nixbuild/nix-quick-install-action@v36
 
       - name: Set up Nix cache
         uses: nix-community/cache-nix-action@v7
