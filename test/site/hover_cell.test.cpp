@@ -92,6 +92,8 @@ struct DebugHoverTestRelation {};
 
 SCENARIO("describeEntityIds splits components from relationships", "[site]") {
   flecs::world world;
+  world.import <SiteModule>();
+  world.component<DebugHoverTestRelation>();
   auto site = world.entity("Test Site");
   auto factory = world.prefab("factory");
   auto unnamed = world.entity();
