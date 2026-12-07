@@ -1,4 +1,5 @@
 #include "modules/base/base.h"
+#include "modules/lua/mod_content.h"
 #include "modules/site/build_mode.h"
 #include "modules/site/connector.h"
 #include "modules/site/placement.h"
@@ -113,6 +114,40 @@ SCENARIO("ghostTooltip describes what a release would build",
         CHECK(tooltip.size == expected.size);
         CHECK(tooltip.problem == expected.problem);
         CHECK(tooltip.hint == expected.hint);
+      }
+    }
+  }
+}
+
+SCENARIO("ghostTooltip shows a prefab's mods only when asked to",
+         "[build_mode][site]") {
+  flecs::world world;
+  world.import <SiteModule>();
+  world.prefab("overridden").set<PrefabProvenance>({"core > dev"});
+  world.prefab("untraced").set<PrefabProvenance>({""});
+  world.prefab("plain");
+
+  struct Case {
+    bool flag;
+    std::string prefab;
+    std::string expected;
+  };
+  auto [flag, prefab, expected] = GENERATE(values<Case>({
+      {false, "overridden", ""},
+      {true, "overridden", "Mods: core > dev"},
+      {true, "untraced", "Mods: (unknown)"},
+      {true, "plain", ""},
+  }));
+  CAPTURE(flag, prefab);
+
+  GIVEN("provenance is asked for or not") {
+    WHEN("the prefab's tooltip is built") {
+      const auto tooltip =
+          ghostTooltip(world.lookup(prefab.c_str()), BuildMode{},
+                       PendingPlacement{}, ValidationResult::Issue(""), flag);
+
+      THEN("its provenance line is as expected") {
+        CHECK(tooltip.provenance == expected);
       }
     }
   }

@@ -11,6 +11,8 @@ struct DeveloperWindow {
 struct DebugFlags {
   /// When set, build buttons show a prefab's mod-origin chain as a tooltip.
   bool prefab_provenance = false;
+  /// When set, hovering a site cell shows its coordinates and entities.
+  bool site_hover = false;
 };
 
 void showDeveloperWindow(flecs::world &world);
