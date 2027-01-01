@@ -1,12 +1,16 @@
 #include "../lua/helpers/setup_helpers.h"
 #include "modules/engine/input.h"
 #include "modules/engine/render.h"
+#include "modules/site/placement.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <flecs.h>
 
+#include <format>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -80,6 +84,52 @@ SCENARIO("The hover cell follows the mouse over the current site",
       track.run();
 
       THEN("no cell is hovered") { CHECK_FALSE(world.has<HoverCell>()); }
+    }
+  }
+}
+
+struct DebugHoverTestRelation {};
+
+SCENARIO("describeEntityIds splits components from relationships", "[site]") {
+  flecs::world world;
+  world.import <SiteModule>();
+  world.component<DebugHoverTestRelation>();
+  auto site = world.entity("Test Site");
+  auto factory = world.prefab("factory");
+  auto unnamed = world.entity();
+
+  GIVEN("a named building with components, tags and relationships") {
+    auto hall = world.entity("Hall")
+                    .child_of(site)
+                    .is_a(factory)
+                    .add<Building>()
+                    .set<SiteLocation>({.x = 2, .y = 1})
+                    .set<Footprint>({.w = 2, .h = 3})
+                    .add<DebugHoverTestRelation>(unnamed);
+
+    WHEN("its ids are described") {
+      auto ids = describeEntityIds(hall);
+
+      THEN("components and relationships are listed apart, sorted, without "
+           "its name") {
+        CHECK(ids.components == std::vector<std::string>{
+                                    "Building", "Footprint", "SiteLocation"});
+        CHECK(ids.relationships ==
+              std::vector<std::string>{
+                  "ChildOf: Test Site",
+                  std::format("DebugHoverTestRelation: #{}", unnamed.id()),
+                  "IsA: factory"});
+      }
+    }
+  }
+
+  GIVEN("an entity with nothing on it") {
+    auto empty = world.entity();
+
+    THEN("both lists are empty") {
+      auto ids = describeEntityIds(empty);
+      CHECK(ids.components.empty());
+      CHECK(ids.relationships.empty());
     }
   }
 }

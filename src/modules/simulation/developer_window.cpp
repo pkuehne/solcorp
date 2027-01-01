@@ -86,6 +86,11 @@ void drawFlagsTab(flecs::world &world) {
         "Show each building/rocket prefab's mod-origin chain\n"
         "(e.g. \"core > dev\") as a tooltip on its build button.");
   }
+  ImGui::Checkbox("Site Hover", &flags.site_hover);
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Show the hovered site cell's coordinates and the\n"
+                      "entities that occupy it.");
+  }
 }
 
 void drawModsTab(flecs::world &world) {

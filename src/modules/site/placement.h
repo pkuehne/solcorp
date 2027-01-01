@@ -104,6 +104,10 @@ PendingPlacement dragRectangle(SiteLocation anchor, SiteLocation hover,
 /// none does. A building without a Footprint covers one cell
 flecs::entity buildingAt(flecs::entity site, SiteLocation cell);
 
+/// @brief Every child of @p site whose footprint covers @p cell, in child
+/// order. A child without a Footprint covers one cell
+std::vector<flecs::entity> entitiesAt(flecs::entity site, SiteLocation cell);
+
 /// @brief The straight run from @p anchor towards @p hover, along whichever
 /// axis the mouse has moved further (horizontal on a tie)
 PendingPlacement dragRun(SiteLocation anchor, SiteLocation hover);

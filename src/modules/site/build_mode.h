@@ -32,11 +32,14 @@ struct GhostTooltip {
   std::string size;
   std::string problem;
   std::string hint;
+  /// Empty unless asked for and the prefab has a PrefabProvenance
+  std::string provenance;
 };
 
 GhostTooltip ghostTooltip(flecs::entity prefab, const BuildMode &mode,
                           const PendingPlacement &placement,
-                          const ValidationResult &validation);
+                          const ValidationResult &validation,
+                          bool show_provenance = false);
 
 /// @brief Invalid when not building
 flecs::entity buildModePrefab(const flecs::world &world);

@@ -133,6 +133,23 @@ flecs::entity buildingAt(flecs::entity site, SiteLocation cell) {
   return found;
 }
 
+std::vector<flecs::entity> entitiesAt(flecs::entity site, SiteLocation cell) {
+  std::vector<flecs::entity> found;
+  site.children([&](flecs::entity child) {
+    const auto *location = child.try_get<SiteLocation>();
+    if (location == nullptr) {
+      return;
+    }
+    const auto *footprint = child.try_get<Footprint>();
+    const Footprint size = footprint != nullptr ? *footprint : Footprint{};
+    if (cell.x >= location->x && cell.x < location->x + size.w &&
+        cell.y >= location->y && cell.y < location->y + size.h) {
+      found.push_back(child);
+    }
+  });
+  return found;
+}
+
 PendingPlacement dragRun(SiteLocation anchor, SiteLocation hover) {
   const int dx = std::abs(hover.x - anchor.x);
   const int dy = std::abs(hover.y - anchor.y);

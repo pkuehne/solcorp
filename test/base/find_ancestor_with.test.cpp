@@ -7,6 +7,8 @@ struct OtherMarker {};
 
 SCENARIO("findAncestorWith", "[base][util]") {
   flecs::world world;
+  world.component<Marker>();
+  world.component<OtherMarker>();
 
   GIVEN("An entity that itself has the component") {
     auto e = world.entity().add<Marker>();

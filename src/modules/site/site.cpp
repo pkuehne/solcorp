@@ -13,6 +13,7 @@
 #include "modules/lua/lua.h"
 #include "modules/rocket/rocket_actions.h"
 #include "modules/rocket/rocket_module.h"
+#include "modules/simulation/developer_window.h"
 #include "modules/site/helpers.h"
 #include "modules/stats/stats.h"
 #include "modules/window/building_detail_window.h"
@@ -20,6 +21,7 @@
 #include "placement_actions.h"
 #include "rocket_prefab_window.h"
 #include "weather.h"
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <spdlog/spdlog.h>
@@ -29,6 +31,7 @@ namespace {
 void placeBuildingTiles(flecs::entity building, const Footprint &footprint);
 void drawBuildGhost(flecs::entity site, const Transform &transform,
                     const HoverCell &hover, const BuildMode &mode);
+void drawSiteDebugHover(flecs::entity site, const HoverCell &hover);
 } // namespace
 
 SiteModule::SiteModule(flecs::world &world) {
@@ -295,6 +298,12 @@ SiteModule::SiteModule(flecs::world &world) {
       .kind(GuiPhase)
       .each(drawBuildGhost);
 
+  world.system<const HoverCell>("Draw Site Debug Hover")
+      .with<Site>()
+      .with<CurrentSite>()
+      .kind(GuiPhase)
+      .each(drawSiteDebugHover);
+
   world.system<const Site, const Transform>("Draw Site Border")
       .with<CurrentSite>()
       .kind(GuiPhase)
@@ -457,9 +466,16 @@ void drawBuildGhost(flecs::entity site, const Transform &transform,
   draw_list->AddRectFilled(min, max, fill);
   draw_list->AddRect(min, max, outline, 0, 0, 2.0F);
 
-  const auto tooltip = ghostTooltip(prefab, mode, placement, validation);
+  auto world = site.world();
+  const bool show_provenance =
+      world.has<DebugFlags>() && world.get<DebugFlags>().prefab_provenance;
+  const auto tooltip =
+      ghostTooltip(prefab, mode, placement, validation, show_provenance);
   ImGui::BeginTooltip();
   ImGui::TextUnformatted(tooltip.title.c_str());
+  if (!tooltip.provenance.empty()) {
+    ImGui::TextColored(ImColor(255, 180, 0), "%s", tooltip.provenance.c_str());
+  }
   ImGui::TextUnformatted(tooltip.size.c_str());
   if (!tooltip.problem.empty()) {
     ImGui::TextColored({1.0F, 0.4F, 0.4F, 1.0F}, "%s", tooltip.problem.c_str());
@@ -467,7 +483,63 @@ void drawBuildGhost(flecs::entity site, const Transform &transform,
   ImGui::TextDisabled("%s", tooltip.hint.c_str());
   ImGui::EndTooltip();
 }
+
+constexpr float DEBUG_HOVER_WRAP_EMS = 30.0F;
+
+void drawSiteDebugHover(flecs::entity site, const HoverCell &hover) {
+  auto world = site.world();
+  if (!world.has<DebugFlags>() || !world.get<DebugFlags>().site_hover) {
+    return;
+  }
+  ImGui::BeginTooltip();
+  ImGui::PushTextWrapPos(ImGui::GetFontSize() * DEBUG_HOVER_WRAP_EMS);
+  ImGui::TextColored(ImColor(255, 180, 0), "Cell %d, %d", hover.location.x,
+                     hover.location.y);
+  for (auto entity : entitiesAt(site, hover.location)) {
+    ImGui::Text("#%llu %s", static_cast<unsigned long long>(entity.id()),
+                entity.name().c_str());
+    const auto ids = describeEntityIds(entity);
+    std::string components;
+    for (const auto &component : ids.components) {
+      components += (components.empty() ? "" : ", ") + component;
+    }
+    ImGui::Indent();
+    ImGui::PushStyleColor(ImGuiCol_Text,
+                          ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", components.c_str());
+    ImGui::PopStyleColor();
+    for (const auto &relationship : ids.relationships) {
+      ImGui::TextColored(ImColor(120, 195, 255), "%s", relationship.c_str());
+    }
+    ImGui::Unindent();
+  }
+  ImGui::PopTextWrapPos();
+  ImGui::EndTooltip();
+}
 } // namespace
+
+namespace {
+std::string displayName(flecs::entity entity) {
+  const char *name = entity.name().c_str();
+  return name != nullptr && *name != '\0' ? std::string{name}
+                                          : std::format("#{}", entity.id());
+}
+} // namespace
+
+EntityIds describeEntityIds(flecs::entity entity) {
+  EntityIds ids;
+  entity.each([&](flecs::id id) {
+    if (!id.is_pair()) {
+      ids.components.push_back(displayName(id.entity()));
+    } else if (id.first().id() != ecs_id(EcsIdentifier)) {
+      ids.relationships.push_back(displayName(id.first()) + ": " +
+                                  displayName(id.second()));
+    }
+  });
+  std::ranges::sort(ids.components);
+  std::ranges::sort(ids.relationships);
+  return ids;
+}
 
 void systemBuildingUpdateManufacuringProgress(
     flecs::entity e, EffortRequired &effort,

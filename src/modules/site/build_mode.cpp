@@ -1,6 +1,7 @@
 #include "build_mode.h"
 #include "connector.h"
 #include "modules/base/base.h"
+#include "modules/lua/mod_content.h"
 #include <spdlog/spdlog.h>
 
 #include <format>
@@ -54,7 +55,8 @@ std::string sizeText(Footprint size) {
 
 GhostTooltip ghostTooltip(flecs::entity prefab, const BuildMode &mode,
                           const PendingPlacement &placement,
-                          const ValidationResult &validation) {
+                          const ValidationResult &validation,
+                          bool show_provenance) {
   GhostTooltip tooltip;
   tooltip.title = prefab.has<Label>() ? prefab.get<Label>().label
                                       : std::string{prefab.name().c_str()};
@@ -80,6 +82,12 @@ GhostTooltip ghostTooltip(flecs::entity prefab, const BuildMode &mode,
     action = "Click to build";
   }
   tooltip.hint = action + " \u00b7 Right-click to cancel";
+
+  if (show_provenance && prefab.has<PrefabProvenance>()) {
+    const auto &chain = prefab.get<PrefabProvenance>().chain;
+    tooltip.provenance =
+        "Mods: " + (chain.empty() ? std::string{"(unknown)"} : chain);
+  }
   return tooltip;
 }
 
