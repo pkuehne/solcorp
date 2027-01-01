@@ -116,7 +116,8 @@ else()
   target_compile_options(unit_test PUBLIC -Wall)
 endif()
 target_compile_definitions(unit_test PRIVATE
-                            SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_DEBUG)
+                            SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_DEBUG
+                            FLECS_CPP_NO_AUTO_REGISTRATION)
 
 # Register tests with CTest
 include(Catch)

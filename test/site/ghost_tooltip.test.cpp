@@ -123,6 +123,7 @@ SCENARIO("ghostTooltip shows a prefab's mods only when asked to",
          "[build_mode][site]") {
   flecs::world world;
   world.import <SiteModule>();
+  world.component<PrefabProvenance>();
   world.prefab("overridden").set<PrefabProvenance>({"core > dev"});
   world.prefab("untraced").set<PrefabProvenance>({""});
   world.prefab("plain");
