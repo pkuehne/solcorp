@@ -14,4 +14,5 @@ return {
 	building_office = { file = "building_office.png" },
 	building_storage = { file = "building_storage.png" },
 	site_fence = { file = "site_fence.png" },
+	site_gate = { file = "site_gate.png" },
 }

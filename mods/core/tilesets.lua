@@ -12,4 +12,5 @@ return {
 	office = { texture = "building_office", tile_size = 32 },
 	storage = { texture = "building_storage", tile_size = 32 },
 	site_fence = { texture = "site_fence", tile_size = 32 },
+	site_gate = { texture = "site_gate", tile_size = 32 },
 }

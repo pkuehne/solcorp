@@ -10,6 +10,11 @@ std::vector<BorderDef> parseBorderData(const ModValue &root) {
       for (size_t piece = 0; piece < BORDER_PIECE_COUNT; ++piece) {
         def.tiles.at(piece) = value.getInt(BORDER_PIECE_KEYS.at(piece));
       }
+      value.withTable("entrance", [&](const ModValue &entrance) {
+        def.entrance = EntranceDef{
+            .connector = entrance.getString("connector").value_or(""),
+            .tileset = entrance.getString("tileset").value_or("")};
+      });
       borders.push_back(def);
     }
   });

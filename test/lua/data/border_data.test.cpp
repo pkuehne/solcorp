@@ -18,13 +18,22 @@ SCENARIO("parseBorderData reads border types", "[border][lua]") {
     auto [entry, expected] = GENERATE(values<Case>({
         {R"({ tileset = "wood", horizontal = 7, vertical = 6, top_left = 5,
               top_right = 4, bottom_left = 3, bottom_right = 2 })",
-         {.id = "picket", .tileset = "wood", .tiles = {7, 6, 5, 4, 3, 2}}},
+         {.id = "picket",
+          .tileset = "wood",
+          .tiles = {7, 6, 5, 4, 3, 2},
+          .entrance = {}}},
         {R"({ tileset = "wood", vertical = 1 })",
          {.id = "picket",
           .tileset = "wood",
           .tiles = {std::nullopt, 1, std::nullopt, std::nullopt, std::nullopt,
-                    std::nullopt}}},
-        {R"({})", {.id = "picket", .tileset = "", .tiles = {}}},
+                    std::nullopt},
+          .entrance = {}}},
+        {R"({ entrance = { connector = "path", tileset = "arch" } })",
+         {.id = "picket",
+          .tileset = "",
+          .tiles = {},
+          .entrance = EntranceDef{.connector = "path", .tileset = "arch"}}},
+        {R"({})", {.id = "picket", .tileset = "", .tiles = {}, .entrance = {}}},
     }));
     CAPTURE(entry);
     TempLuaFile file("return { picket = " + entry + " }");
@@ -39,6 +48,7 @@ SCENARIO("parseBorderData reads border types", "[border][lua]") {
         CHECK(borders[0].id == expected.id);
         CHECK(borders[0].tileset == expected.tileset);
         CHECK(borders[0].tiles == expected.tiles);
+        CHECK(borders[0].entrance == expected.entrance);
       }
     }
   }

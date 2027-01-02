@@ -289,7 +289,23 @@ void applyBorderData(flecs::world &world,
 
     flecs::entity border;
     world.scope(borders_node, [&] { border = world.entity(def.id.c_str()); });
-    border.set<BorderTiles>(tileset, tiles);
+    border.set<BorderTiles>(tileset, tiles)
+        .remove<EntranceConnector>(flecs::Wildcard)
+        .remove<EntranceTileset>(flecs::Wildcard);
+
+    if (const auto &entrance = def.entrance) {
+      auto connector =
+          world.lookup(("Prefabs::Connectors::" + entrance->connector).c_str());
+      auto gate = world.lookup(("Tilesets::" + entrance->tileset).c_str());
+      if (!connector.is_valid() || !connector.has<ConnectorTile>() ||
+          !gate.is_valid() || !gate.has<Tileset>()) {
+        spdlog::error("Border '{}' has no entrance: connector '{}' or tileset "
+                      "'{}' not found",
+                      def.id, entrance->connector, entrance->tileset);
+        continue;
+      }
+      border.add<EntranceConnector>(connector).add<EntranceTileset>(gate);
+    }
   }
 }
 

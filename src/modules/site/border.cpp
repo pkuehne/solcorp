@@ -1,7 +1,12 @@
 #include "border.h"
+#include "connector.h"
 #include "modules/engine/render.h"
+#include <algorithm>
 
 namespace {
+constexpr double NORTH_SOUTH_DEG = 90.0;
+constexpr int ENTRANCE_COLUMN = 3;
+
 void buildBorder(flecs::entity site_e, const Site &site) {
   site_e.children([](flecs::entity child) {
     if (child.has<Border>()) {
@@ -16,17 +21,23 @@ void buildBorder(flecs::entity site_e, const Site &site) {
   if (tiles == nullptr) {
     return;
   }
+  auto connector = border.target<EntranceConnector>();
   for (const auto &cell : borderAround(site)) {
     Transform transform;
     transform.relativePosition = {
         .x = static_cast<float>(cell.x * SITE_CELL_SIZE),
         .y = static_cast<float>(cell.y * SITE_CELL_SIZE)};
-    world.entity()
-        .child_of(site_e)
-        .add<Border>()
-        .set<Tile>(tileset,
-                   {.index = tiles->index.at(static_cast<size_t>(cell.piece))})
-        .set<Transform>(transform);
+    auto piece =
+        world.entity().child_of(site_e).add<Border>().set<Transform>(transform);
+    if (connector.is_valid() && isEntrance(site, cell)) {
+      piece.is_a(connector)
+          .add<TilesetEmbellishments>(border.target<EntranceTileset>())
+          .set<ConnectorTile>({.variant = ConnectorVariant::Straight,
+                               .rotation_deg = NORTH_SOUTH_DEG});
+    } else {
+      piece.set<Tile>(
+          tileset, {.index = tiles->index.at(static_cast<size_t>(cell.piece))});
+    }
   }
 }
 } // namespace
@@ -55,10 +66,16 @@ std::vector<BorderCell> borderAround(const Site &site) {
   return cells;
 }
 
+bool isEntrance(const Site &site, const BorderCell &cell) {
+  return cell.y == -1 && cell.x == std::min(ENTRANCE_COLUMN, site.width - 1);
+}
+
 void registerBorder(flecs::world &world) {
   world.component<Border>();
   world.component<SiteBorder>().add(flecs::Exclusive);
   world.component<BorderTiles>().add(flecs::Exclusive);
+  world.component<EntranceConnector>().add(flecs::Exclusive);
+  world.component<EntranceTileset>().add(flecs::Exclusive);
 
   world.observer<const Site>("Build Site Border")
       .with<SiteBorder>(flecs::Wildcard)

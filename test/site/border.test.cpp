@@ -1,6 +1,9 @@
 #include "modules/site/border.h"
 #include "modules/engine/render.h"
+#include "modules/site/connector.h"
+#include "modules/site/placement.h"
 #include "modules/site/site.h"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <flecs.h>
@@ -102,6 +105,49 @@ SCENARIO("A site's border is built when its size is set", "[site][border]") {
         site.destruct();
 
         THEN("its border goes with it") { CHECK(world.count<Border>() == 0); }
+      }
+    }
+
+    AND_GIVEN("it has an entrance") {
+      auto road_tileset = world.entity();
+      auto gate_tileset = world.entity();
+      auto road =
+          world.prefab().set<ConnectorTile>({}).add<TilesetBase>(road_tileset);
+      border.add<EntranceConnector>(road).add<EntranceTileset>(gate_tileset);
+
+      WHEN("a site with that border is created") {
+        auto [size, entrance_x, pieces] = GENERATE(
+            table<Site, float, int>({{{.width = 6, .height = 2}, 96, 20},
+                                     {{.width = 2, .height = 2}, 32, 12}}));
+        CAPTURE(size.width);
+        auto site = world.entity().add<SiteBorder>(border).set<Site>(size);
+        std::vector<flecs::entity> entrances;
+        site.children([&](flecs::entity child) {
+          if (child.has<ConnectorTile>()) {
+            entrances.push_back(child);
+          }
+        });
+
+        THEN("a gated road replaces one piece of the top edge") {
+          REQUIRE(entrances.size() == 1);
+          auto entrance = entrances.front();
+          CHECK(entrance.get<Transform>().relativePosition.x == entrance_x);
+          CHECK(entrance.get<Transform>().relativePosition.y == -32);
+          CHECK(entrance.get<ConnectorTile>().variant ==
+                ConnectorVariant::Straight);
+          CHECK(entrance.get<ConnectorTile>().rotation_deg == 90.0);
+          CHECK(entrance.target<TilesetBase>() == road_tileset);
+          CHECK(entrance.target<TilesetEmbellishments>() == gate_tileset);
+          CHECK_FALSE(entrance.has<Tile>(flecs::Wildcard));
+          CHECK(world.count<Border>() == pieces);
+        }
+
+        THEN("every cell of the site is still free to build on") {
+          const auto grid = buildOccupancyGrid(site);
+          CHECK(std::ranges::all_of(grid.cells, [](CellContent content) {
+            return content == CellContent::Empty;
+          }));
+        }
       }
     }
 

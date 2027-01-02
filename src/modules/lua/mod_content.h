@@ -124,7 +124,8 @@ void applyConnectorData(flecs::world &world,
 
 /// @brief Create Borders::<id> for each definition, linked to its tileset. A
 /// definition whose tileset is missing, or that lacks a valid tile for any
-/// piece, is logged and skipped.
+/// piece, is logged and skipped; one whose entrance names a missing connector
+/// or tileset is logged and left without an entrance.
 void applyBorderData(flecs::world &world,
                      const std::vector<BorderDef> &borders);
 

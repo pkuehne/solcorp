@@ -82,12 +82,17 @@ return {
     top_right = 3,
     bottom_left = 4,
     bottom_right = 5,
+    entrance = { connector = "road", tileset = "site_gate" }, -- optional
   },
 }
 ```
 
 All six pieces are required, but several can share a tile. A border with a missing
 tileset or piece is logged and skipped.
+
+`entrance` opens the top edge at column 3. It draws `connector` (an id from
+`connectors.lua`) with `tileset` on top, so that tileset needs the same tile order as
+the connector's own. Without an `entrance`, the border is closed.
 
 A site gets its border from the last argument of `create_site`. The border stands just
 outside the site, so it takes up no building space.
