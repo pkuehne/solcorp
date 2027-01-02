@@ -5,6 +5,7 @@
 #include "modules/lua/entity.h"
 #include "modules/lua/lua_registry.h"
 #include "modules/site/connector.h"
+#include "modules/site/fence.h"
 #include "modules/site/helpers.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
@@ -14,11 +15,20 @@
 
 flecs::entity create_site(const flecs::world &world, const std::string &name,
                           uint8_t width, uint8_t height, bool make_current,
-                          const std::vector<std::string> &buildable) {
-  auto site = world.entity(name.c_str())
-                  .set<Site>({.width = width, .height = height})
-                  .set<Transform>({})
-                  .add<SiteNeedsRelayout>();
+                          const std::vector<std::string> &buildable,
+                          const std::string &fence) {
+  auto site = world.entity(name.c_str());
+  if (!fence.empty()) {
+    auto fence_e = world.lookup(("Fences::" + fence).c_str());
+    if (fence_e.is_valid()) {
+      site.add<SiteFence>(fence_e);
+    } else {
+      spdlog::error("Site '{}': fence 'Fences::{}' not found", name, fence);
+    }
+  }
+  site.set<Site>({.width = width, .height = height})
+      .set<Transform>({})
+      .add<SiteNeedsRelayout>();
   if (make_current) {
     site.add<CurrentSite>();
   }
@@ -216,8 +226,9 @@ static int create_site_wrapper(lua_State *L) {
       lua_pop(L, 1);
     }
   }
+  const char *fence = luaL_optstring(L, 6, "");
   lua_push_entity(L, create_site(*lua_get_world(L), name, width, height,
-                                 make_current, buildable));
+                                 make_current, buildable, fence));
   return 1;
 }
 

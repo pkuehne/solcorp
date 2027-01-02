@@ -1,4 +1,5 @@
 #include "modules/lua/helpers.h"
+#include "modules/site/fence.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
@@ -55,6 +56,31 @@ SCENARIO("create_site", "[helpers][lua]") {
 
       THEN("nothing is buildable on it") {
         CHECK_FALSE(site.has<Buildable>(flecs::Wildcard));
+      }
+    }
+  }
+
+  GIVEN("a fence type") {
+    auto tileset = world.entity();
+    auto picket =
+        world.entity("Fences::picket").set<FenceTiles>(tileset, {.index = {}});
+
+    WHEN("a site is created with it") {
+      auto site = create_site(world, "Epsilon", 1, 1, false, {}, "picket");
+
+      THEN("the site is fenced with it") {
+        CHECK(site.target<SiteFence>() == picket);
+        CHECK(world.count<Fence>() == 8);
+      }
+    }
+
+    WHEN("a site is created with an unknown fence") {
+      auto site = create_site(world, "Zeta", 1, 1, false, {}, "hedge");
+
+      THEN("the site is created without one") {
+        REQUIRE(site.is_valid());
+        CHECK_FALSE(site.has<SiteFence>(flecs::Wildcard));
+        CHECK(world.count<Fence>() == 0);
       }
     }
   }

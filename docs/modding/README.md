@@ -68,6 +68,30 @@ return {
 `base` and `markings` name tilesets from `tilesets.lua`; `markings` is optional.
 A connector whose `base` tileset is missing is logged and skipped.
 
+## Fences
+
+Fences are declared in a mod's `fences.lua`, keyed by id:
+
+```lua
+return {
+  chain_link = {
+    tileset = "site_fence", -- from tilesets.lua; every index refers to it
+    horizontal = 0,
+    vertical = 1,
+    top_left = 2,
+    top_right = 3,
+    bottom_left = 4,
+    bottom_right = 5,
+  },
+}
+```
+
+All six pieces are required, but several can share a tile. A fence with a missing
+tileset or piece is logged and skipped.
+
+A site gets its fence from the last argument of `create_site`. The fence stands just
+outside the site, so it takes up no building space.
+
 ## Lifecycle Handlers
 
 Register handlers on the `solcorp.script.handlers` table:

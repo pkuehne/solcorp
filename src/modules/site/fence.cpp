@@ -2,8 +2,6 @@
 #include "modules/engine/render.h"
 
 namespace {
-constexpr const char *FENCE_TILESET = "Tilesets::site_fence";
-
 void buildFence(flecs::entity site_e, const Site &site) {
   site_e.children([](flecs::entity child) {
     if (child.has<Fence>()) {
@@ -12,8 +10,10 @@ void buildFence(flecs::entity site_e, const Site &site) {
   });
 
   auto world = site_e.world();
-  auto tileset = world.lookup(FENCE_TILESET);
-  if (!tileset.is_valid()) {
+  auto fence = site_e.target<SiteFence>();
+  auto tileset = fence.target<FenceTiles>();
+  const auto *tiles = fence.try_get<FenceTiles>(tileset);
+  if (tiles == nullptr) {
     return;
   }
   for (const auto &cell : fenceAround(site)) {
@@ -24,7 +24,8 @@ void buildFence(flecs::entity site_e, const Site &site) {
     world.entity()
         .child_of(site_e)
         .add<Fence>()
-        .set<Tile>(tileset, {.index = static_cast<uint32_t>(cell.piece)})
+        .set<Tile>(tileset,
+                   {.index = tiles->index.at(static_cast<size_t>(cell.piece))})
         .set<Transform>(transform);
   }
 }
@@ -56,8 +57,11 @@ std::vector<FenceCell> fenceAround(const Site &site) {
 
 void registerFence(flecs::world &world) {
   world.component<Fence>();
+  world.component<SiteFence>().add(flecs::Exclusive);
+  world.component<FenceTiles>().add(flecs::Exclusive);
 
   world.observer<const Site>("Build Site Fence")
+      .with<SiteFence>(flecs::Wildcard)
       .event(flecs::OnSet)
       .each(buildFence);
 }

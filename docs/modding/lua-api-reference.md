@@ -53,8 +53,9 @@ For each component `Foo` exposed to Lua:
 
 ```lua
 -- Create a launch site; buildable lists the prefab categories the player can
--- build there (names under Prefabs::, e.g. { "Buildings" })
-local site = solcorp.helpers.create_site(name, width, height, active, buildable)
+-- build there (names under Prefabs::, e.g. { "Buildings" }); fence is an id
+-- from fences.lua, or omitted for none
+local site = solcorp.helpers.create_site(name, width, height, active, buildable, fence)
 
 -- Create a building prefab definition
 local prefab = solcorp.helpers.create_building_prefab(name)

@@ -70,22 +70,22 @@ SCENARIO("A site's fence is built when its size is set", "[site][fence]") {
   flecs::world world;
   world.import <SiteModule>();
 
-  GIVEN("a fence tileset") {
-    world.entity("Tilesets::site_fence")
-        .set<Tileset>({.tile_width = SITE_CELL_SIZE,
-                       .tile_height = SITE_CELL_SIZE,
-                       .columns = 6});
+  GIVEN("a fence type") {
+    auto tileset = world.entity().set<Tileset>({});
+    auto fence = world.entity().set<FenceTiles>(
+        tileset, {.index = {10, 11, 12, 13, 14, 15}});
 
-    WHEN("a 1x1 site is created") {
-      auto site = world.entity().set<Site>({.width = 1, .height = 1});
+    WHEN("a 1x1 site with that fence is created") {
+      auto site = world.entity().add<SiteFence>(fence).set<Site>(
+          {.width = 1, .height = 1});
 
-      THEN("each piece is a tile placed outside the site") {
+      THEN("each piece is its tile, placed outside the site") {
         const auto parts = fenceParts(site);
         REQUIRE(parts.size() == 8);
-        CHECK(parts.front().index == 2);
+        CHECK(parts.front().index == 12);
         CHECK(parts.front().position.x == -32);
         CHECK(parts.front().position.y == -32);
-        CHECK(parts.back().index == 5);
+        CHECK(parts.back().index == 15);
         CHECK(parts.back().position.x == 32);
         CHECK(parts.back().position.y == 32);
       }
@@ -104,10 +104,8 @@ SCENARIO("A site's fence is built when its size is set", "[site][fence]") {
         THEN("its fence goes with it") { CHECK(world.count<Fence>() == 0); }
       }
     }
-  }
 
-  GIVEN("no fence tileset") {
-    WHEN("a site is created") {
+    WHEN("a site without a fence type is created") {
       auto site = world.entity().set<Site>({.width = 1, .height = 1});
 
       THEN("it has no fence") { CHECK(fenceParts(site).empty()); }

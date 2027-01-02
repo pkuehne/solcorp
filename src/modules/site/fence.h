@@ -1,20 +1,31 @@
 #pragma once
 
 #include "modules/site/site.h"
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
 /// @brief Tag on each piece of a site's fence
 struct Fence {};
 
-/// @brief Tile order of the fence tileset
+/// @brief site --SiteFence--> Fences::<id>, the fence type around the site
+struct SiteFence {};
+
 enum class FencePiece : uint8_t {
-  Horizontal = 0,
-  Vertical = 1,
-  TopLeft = 2,
-  TopRight = 3,
-  BottomLeft = 4,
-  BottomRight = 5,
+  Horizontal,
+  Vertical,
+  TopLeft,
+  TopRight,
+  BottomLeft,
+  BottomRight,
+};
+constexpr size_t FENCE_PIECE_COUNT = 6;
+
+/// @brief Tile index of each FencePiece, as a pair with the tileset.
+/// fence type --FenceTiles--> tileset entity
+struct FenceTiles {
+  std::array<uint32_t, FENCE_PIECE_COUNT> index{};
 };
 
 /// @brief One fence cell, in site cells relative to the site origin. The fence

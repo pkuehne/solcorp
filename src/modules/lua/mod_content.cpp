@@ -258,6 +258,40 @@ std::string roleNames(const std::vector<TileRole> &roles) {
 
 } // namespace
 
+void applyFenceData(flecs::world &world, const std::vector<FenceDef> &fences) {
+  auto fences_node = world.entity("Fences");
+  for (const auto &def : fences) {
+    auto tileset = world.lookup(("Tilesets::" + def.tileset).c_str());
+    if (!tileset.is_valid() || !tileset.has<Tileset>()) {
+      spdlog::error("Skipping fence '{}': tileset '{}' not found", def.id,
+                    def.tileset);
+      continue;
+    }
+
+    const uint32_t count = tileCount(tileset);
+    FenceTiles tiles;
+    bool valid = true;
+    for (size_t piece = 0; piece < FENCE_PIECE_COUNT; ++piece) {
+      const auto index = def.tiles.at(piece);
+      if (!index || *index < 0 || std::cmp_greater_equal(*index, count)) {
+        spdlog::error("Skipping fence '{}': no valid tile for '{}' (tileset "
+                      "'{}' has {} tiles)",
+                      def.id, FENCE_PIECE_KEYS.at(piece), def.tileset, count);
+        valid = false;
+        break;
+      }
+      tiles.index.at(piece) = static_cast<uint32_t>(*index);
+    }
+    if (!valid) {
+      continue;
+    }
+
+    flecs::entity fence;
+    world.scope(fences_node, [&] { fence = world.entity(def.id.c_str()); });
+    fence.set<FenceTiles>(tileset, tiles);
+  }
+}
+
 void applyTileData(flecs::world &world,
                    const std::vector<BuildingTilesDef> &buildings) {
   for (const auto &def : buildings) {
@@ -525,6 +559,7 @@ void loadModContent(flecs::world &world) {
     mergeModDataFile(registry, "tilesets", mod, "tilesets.lua");
     mergeModDataFile(registry, "buildings", mod, "buildings.lua");
     mergeModDataFile(registry, "connectors", mod, "connectors.lua");
+    mergeModDataFile(registry, "fences", mod, "fences.lua");
     mergeModDataFile(registry, "tiles", mod, "tiles.lua");
     mergeModDataFile(registry, "rockets", mod, "rockets.lua");
     mergeModDataFile(registry, "effects", mod, "effects.lua");
@@ -537,6 +572,7 @@ void loadModContent(flecs::world &world) {
   applyTextureData(world, selectTextures(registry));
   applyTilesetData(world, selectTilesets(registry));
   applyConnectorData(world, parseConnectorData(registry.merged("connectors")));
+  applyFenceData(world, parseFenceData(registry.merged("fences")));
   applyBuildingData(world, buildings);
   applyTileData(world, selectBuildingTiles(registry));
   applyRocketData(world, rockets);

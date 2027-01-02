@@ -29,10 +29,13 @@ flecs::entity create_prefab_under(const flecs::world &world,
 
 /// @param buildable Prefab categories (names under Prefabs::) the player may
 /// build on the site; unknown names are logged and skipped
+/// @param fence Fence type (a name under Fences::) to put around the site;
+/// empty for none
 flecs::entity create_site(const flecs::world &world, const std::string &name,
                           uint8_t width, uint8_t height,
                           bool make_current = false,
-                          const std::vector<std::string> &buildable = {});
+                          const std::vector<std::string> &buildable = {},
+                          const std::string &fence = "");
 flecs::entity create_rocket(const flecs::world &world, const RocketName &name,
                             const RocketPrefabType &prefab,
                             flecs::entity parent = flecs::entity());
