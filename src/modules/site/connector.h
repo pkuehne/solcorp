@@ -47,7 +47,8 @@ uint8_t rotateConnectorMaskCW(uint8_t mask);
 std::optional<ConnectorTiling> computeConnectorTiling(uint8_t neighbourMask);
 
 /// @brief Recompute the variant + rotation of every connector tile belonging to
-/// a site, from which orthogonal neighbours are also connectors. Declared here
+/// a site, from which orthogonal neighbours are also connectors or openings in
+/// the site's border. Declared here
 /// so it can be driven directly in tests.
 void systemRetileSiteConnectors(flecs::entity site);
 

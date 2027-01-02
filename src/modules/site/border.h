@@ -66,4 +66,7 @@ std::vector<BorderCell> borderAround(const Site &site);
 /// @brief The cell of @p site's border that @p entrance replaces
 BorderCell entranceCell(const Site &site, const Entrance &entrance);
 
+/// @brief The border cells of @p site that a connector runs through
+std::vector<BorderCell> borderOpenings(flecs::entity site);
+
 void registerBorder(flecs::world &world);

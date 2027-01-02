@@ -1,3 +1,4 @@
+#include "modules/site/border.h"
 #include "modules/site/connector.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
@@ -83,8 +84,7 @@ using Cell = std::pair<uint8_t, uint8_t>;
 // resulting ConnectorTile keyed by position.
 std::map<Cell, ConnectorTile> retileSite(const std::vector<Cell> &cells) {
   flecs::world world;
-  world.component<ConnectorTile>();
-  world.component<SiteLocation>();
+  world.import <SiteModule>();
 
   auto site = world.entity("Site");
   std::vector<flecs::entity> placed;
@@ -161,8 +161,7 @@ SCENARIO("systemRetileSiteConnectors", "[connector]") {
 
   GIVEN("A single isolated connector authored with explicit values") {
     flecs::world world;
-    world.component<ConnectorTile>();
-    world.component<SiteLocation>();
+    world.import <SiteModule>();
     auto site = world.entity("Site");
     auto tile = world.entity()
                     .child_of(site)
@@ -177,6 +176,80 @@ SCENARIO("systemRetileSiteConnectors", "[connector]") {
         auto result = tile.get<ConnectorTile>();
         CHECK(result.variant == ConnectorVariant::Crossing);
         CHECK(result.rotation_deg == 45.0);
+      }
+    }
+  }
+}
+
+SCENARIO("Roads join the openings in a site's border", "[connector][border]") {
+  flecs::world world;
+  world.import <SiteModule>();
+  auto border = world.entity().set<BorderTiles>(world.entity(), {});
+  auto road = world.prefab().set<ConnectorTile>({});
+
+  GIVEN("a 3x3 site with a road cell beside an opening") {
+    struct Case {
+      Entrance opening;
+      SiteLocation road_cell;
+      double opens_towards_deg;
+    };
+    auto [opening, road_cell, opens_towards_deg] = GENERATE(values<Case>({
+        {{BorderSide::Top, 1}, {.x = 1, .y = 0}, 270.0},
+        {{BorderSide::Right, 1}, {.x = 2, .y = 1}, 0.0},
+        {{BorderSide::Bottom, 1}, {.x = 1, .y = 2}, 90.0},
+        {{BorderSide::Left, 1}, {.x = 0, .y = 1}, 180.0},
+    }));
+    CAPTURE(opening.side);
+    const bool has_entrance_art = GENERATE(true, false);
+    CAPTURE(has_entrance_art);
+    if (has_entrance_art) {
+      border.add<EntranceConnector>(road).add<EntranceTileset>(world.entity());
+    }
+    auto site = world.entity()
+                    .add<SiteBorder>(border)
+                    .set<SiteEntrances>({{opening}})
+                    .set<Site>({.width = 3, .height = 3});
+    auto tile = world.entity()
+                    .child_of(site)
+                    .set<SiteLocation>(road_cell)
+                    .set<ConnectorTile>({.variant = ConnectorVariant::Crossing,
+                                         .rotation_deg = 45.0});
+
+    WHEN("the site is retiled") {
+      systemRetileSiteConnectors(site);
+      const auto result = tile.get<ConnectorTile>();
+
+      THEN("the road joins it only if the border really opens there") {
+        CHECK(result.variant == (has_entrance_art
+                                     ? ConnectorVariant::DeadEnd
+                                     : ConnectorVariant::Crossing));
+        CHECK(result.rotation_deg ==
+              (has_entrance_art ? opens_towards_deg : 45.0));
+      }
+    }
+  }
+
+  GIVEN("a road running down from an opening") {
+    border.add<EntranceConnector>(road).add<EntranceTileset>(world.entity());
+    auto site = world.entity()
+                    .add<SiteBorder>(border)
+                    .set<SiteEntrances>({{{BorderSide::Top, 1}}})
+                    .set<Site>({.width = 3, .height = 3});
+    auto addRoad = [&](uint8_t y) {
+      return world.entity()
+          .child_of(site)
+          .set<SiteLocation>({.x = 1, .y = y})
+          .set<ConnectorTile>({});
+    };
+    auto first = addRoad(0);
+    addRoad(1);
+
+    WHEN("the site is retiled") {
+      systemRetileSiteConnectors(site);
+
+      THEN("the road runs straight through instead of ending at the border") {
+        CHECK(first.get<ConnectorTile>().variant == ConnectorVariant::Straight);
+        CHECK(first.get<ConnectorTile>().rotation_deg == 90.0);
       }
     }
   }

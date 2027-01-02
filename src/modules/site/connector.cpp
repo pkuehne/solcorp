@@ -1,8 +1,10 @@
 #include "connector.h"
+#include "border.h"
 #include "modules/base/base.h"
 #include "modules/engine/render.h"
 #include "modules/lua/lua.h"
 #include "modules/site/site.h"
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <flecs.h>
@@ -85,7 +87,13 @@ void systemRetileSiteConnectors(flecs::entity site) {
     }
   });
 
+  const auto openings = borderOpenings(site);
   auto occupied = [&](int x, int y) {
+    if (std::ranges::any_of(openings, [&](const BorderCell &cell) {
+          return cell.x == x && cell.y == y;
+        })) {
+      return true;
+    }
     if (x < 0 || y < 0) {
       return false;
     }

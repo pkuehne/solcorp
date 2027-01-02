@@ -22,14 +22,7 @@ void buildBorder(flecs::entity site_e, const Site &site) {
     return;
   }
   auto connector = border.target<EntranceConnector>();
-  std::vector<BorderCell> openings;
-  const auto *entrances = site_e.try_get<SiteEntrances>();
-  if (connector.is_valid() && entrances != nullptr) {
-    for (const auto &entrance : entrances->entrances) {
-      openings.push_back(entranceCell(site, entrance));
-    }
-  }
-
+  const auto openings = borderOpenings(site_e);
   for (const auto &cell : borderAround(site)) {
     Transform transform;
     transform.relativePosition = {
@@ -92,6 +85,23 @@ BorderCell entranceCell(const Site &site, const Entrance &entrance) {
     break;
   }
   return {.x = -1, .y = entrance.offset, .piece = BorderPiece::Vertical};
+}
+
+std::vector<BorderCell> borderOpenings(flecs::entity site) {
+  const auto *size = site.try_get<Site>();
+  const auto *entrances = site.try_get<SiteEntrances>();
+  auto border = site.target<SiteBorder>();
+  if (size == nullptr || entrances == nullptr || !border.is_valid() ||
+      !border.has<EntranceConnector>(flecs::Wildcard)) {
+    return {};
+  }
+
+  std::vector<BorderCell> cells;
+  cells.reserve(entrances->entrances.size());
+  for (const auto &entrance : entrances->entrances) {
+    cells.push_back(entranceCell(*size, entrance));
+  }
+  return cells;
 }
 
 void registerBorder(flecs::world &world) {
