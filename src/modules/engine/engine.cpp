@@ -33,8 +33,8 @@ void registerEngineComponents(flecs::world &world) {
       .add(flecs::Exclusive)
       .add(flecs::OnInstantiate, flecs::Inherit);
   world.component<SpriteFlip>();
+  world.component<SpriteTexture>().add(flecs::Exclusive);
   world.component<Sprite>()
-      .member("texture", &Sprite::texture)
       .member("tile", &Sprite::tile)
       .member("x", &Sprite::x)
       .member("y", &Sprite::y)

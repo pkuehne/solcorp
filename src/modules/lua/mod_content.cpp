@@ -85,23 +85,21 @@ flecs::entity create_rocket_prefab(const flecs::world &world,
   return create_prefab_under(world, rockets_node, rocket_prefab, name);
 }
 
-Sprite clip_sprite_from_texture(const flecs::world &world,
-                                const std::string &texture,
-                                SpriteClipRect rect) {
+void clip_sprite_from_texture(flecs::entity entity, const std::string &texture,
+                              SpriteClipRect rect) {
   std::string texture_name("Textures::");
   texture_name.append(texture);
-  auto textureE = world.lookup(texture_name.c_str());
+  auto textureE = entity.world().lookup(texture_name.c_str());
   if (!textureE.is_valid()) {
     spdlog::error("Texture {} does not exist", texture);
-    return {};
+    return;
   }
   Sprite sprite;
-  sprite.texture = textureE;
   sprite.x = rect.x;
   sprite.y = rect.y;
   sprite.width = rect.width;
   sprite.height = rect.height;
-  return sprite;
+  entity.set<Sprite>(sprite).add<SpriteTexture>(textureE);
 }
 
 void applyTextureData(flecs::world &world,

@@ -47,8 +47,7 @@ void registerRender(flecs::world &world) {
                                        .field<&Sprite::width>("width")
                                        .field<&Sprite::height>("height")
                                        .field<&Sprite::rotation>("rotation")
-                                       .field<&Sprite::flip>("flip")
-                                       .field<&Sprite::texture>("texture");
+                                       .field<&Sprite::flip>("flip");
                                  });
   register_component_lua<Text>(world, "Text", [](LuaFieldBuilder<Text> &b) {
     b.field<&Text::text>("text")
@@ -203,18 +202,19 @@ void systemRenderPresent(const Renderer &r) {
 /// @param sprite Sprite information to render
 /// @param target Where on screen to render the sprite
 /// @param renderer The renderer used to draw on the screen
-void systemRenderSprite(flecs::entity, const Sprite &sprite,
+void systemRenderSprite(flecs::entity e, const Sprite &sprite,
                         const Transform &target, const Renderer &renderer) {
   SDL_Rect source = {sprite.x, sprite.y, static_cast<int>(sprite.width),
                      static_cast<int>(sprite.height)};
   SDL_FRect destination = {target.worldPosition.x, target.worldPosition.y,
                            static_cast<float>(sprite.width) * sprite.scale,
                            static_cast<float>(sprite.height) * sprite.scale};
-  if (!sprite.texture.is_valid()) {
+  auto texture = e.target<SpriteTexture>();
+  if (!texture.is_valid()) {
     spdlog::error("Sprite has no texture assigned");
     return;
   }
-  auto t = sprite.texture.get<Texture>();
+  auto t = texture.get<Texture>();
   if (t.ptr == nullptr) {
     spdlog::error("Texture pointer is null");
     return;

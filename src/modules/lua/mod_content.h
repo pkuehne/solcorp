@@ -95,14 +95,13 @@ flecs::entity create_rocket_prefab(const flecs::world &world,
                                    const std::string &name);
 
 /**
- * @brief Build a Sprite that clips `rect` out of the named
+ * @brief Give `entity` a Sprite that clips `rect` out of the named
  * `Textures::<texture>`.
  *
- * Returns an empty Sprite (and logs) if the texture does not exist.
+ * Leaves the entity unchanged (and logs) if the texture does not exist.
  */
-Sprite clip_sprite_from_texture(const flecs::world &world,
-                                const std::string &texture,
-                                SpriteClipRect rect);
+void clip_sprite_from_texture(flecs::entity entity, const std::string &texture,
+                              SpriteClipRect rect);
 
 /// @brief Load each parsed texture into the world. Each TextureDef carries the
 /// owning `mod` its `file` is relative to (see loadModContent).
