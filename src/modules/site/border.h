@@ -35,6 +35,21 @@ struct EntranceConnector {};
 /// @brief border type --EntranceTileset--> tileset drawn over that connector
 struct EntranceTileset {};
 
+enum class BorderSide : uint8_t { Top, Right, Bottom, Left };
+
+/// @brief Where a site's border opens. @p offset counts cells along the side,
+/// from the left or the top.
+struct Entrance {
+  BorderSide side;
+  int offset;
+};
+
+/// @brief Every opening in a site's border. They only show if its border type
+/// has an EntranceConnector.
+struct SiteEntrances {
+  std::vector<Entrance> entrances;
+};
+
 /// @brief One border cell, in site cells relative to the site origin. The
 /// border stands outside the site, so x and y start at -1.
 struct BorderCell {
@@ -48,8 +63,7 @@ struct BorderCell {
 /// @brief The ring of cells just outside @p site, row by row
 std::vector<BorderCell> borderAround(const Site &site);
 
-/// @brief Whether @p cell is the entrance: column 3 of the top edge, or the
-/// last column of a narrower site
-bool isEntrance(const Site &site, const BorderCell &cell);
+/// @brief The cell of @p site's border that @p entrance replaces
+BorderCell entranceCell(const Site &site, const Entrance &entrance);
 
 void registerBorder(flecs::world &world);

@@ -115,31 +115,47 @@ SCENARIO("A site's border is built when its size is set", "[site][border]") {
           world.prefab().set<ConnectorTile>({}).add<TilesetBase>(road_tileset);
       border.add<EntranceConnector>(road).add<EntranceTileset>(gate_tileset);
 
-      WHEN("a site with that border is created") {
-        auto [size, entrance_x, pieces] = GENERATE(
-            table<Site, float, int>({{{.width = 6, .height = 2}, 96, 20},
-                                     {{.width = 2, .height = 2}, 32, 12}}));
-        CAPTURE(size.width);
-        auto site = world.entity().add<SiteBorder>(border).set<Site>(size);
+      auto entrancesOf = [](flecs::entity site) {
         std::vector<flecs::entity> entrances;
         site.children([&](flecs::entity child) {
           if (child.has<ConnectorTile>()) {
             entrances.push_back(child);
           }
         });
+        return entrances;
+      };
 
-        THEN("a gated road replaces one piece of the top edge") {
+      WHEN("a site opens it once") {
+        struct Case {
+          Entrance entrance;
+          Point position;
+          double rotation_deg;
+        };
+        auto [opening, position, rotation_deg] = GENERATE(values<Case>({
+            {{BorderSide::Top, 3}, {.x = 96, .y = -32}, 90.0},
+            {{BorderSide::Right, 1}, {.x = 128, .y = 32}, 0.0},
+            {{BorderSide::Bottom, 0}, {.x = 0, .y = 64}, 90.0},
+            {{BorderSide::Left, 0}, {.x = -32, .y = 0}, 0.0},
+        }));
+        CAPTURE(opening.side, opening.offset);
+        auto site = world.entity()
+                        .add<SiteBorder>(border)
+                        .set<SiteEntrances>({{opening}})
+                        .set<Site>({.width = 4, .height = 2});
+
+        THEN("a gated road replaces that piece of the border") {
+          const auto entrances = entrancesOf(site);
           REQUIRE(entrances.size() == 1);
           auto entrance = entrances.front();
-          CHECK(entrance.get<Transform>().relativePosition.x == entrance_x);
-          CHECK(entrance.get<Transform>().relativePosition.y == -32);
+          CHECK(entrance.get<Transform>().relativePosition.x == position.x);
+          CHECK(entrance.get<Transform>().relativePosition.y == position.y);
           CHECK(entrance.get<ConnectorTile>().variant ==
                 ConnectorVariant::Straight);
-          CHECK(entrance.get<ConnectorTile>().rotation_deg == 90.0);
+          CHECK(entrance.get<ConnectorTile>().rotation_deg == rotation_deg);
           CHECK(entrance.target<TilesetBase>() == road_tileset);
           CHECK(entrance.target<TilesetEmbellishments>() == gate_tileset);
           CHECK_FALSE(entrance.has<Tile>(flecs::Wildcard));
-          CHECK(world.count<Border>() == pieces);
+          CHECK(world.count<Border>() == 16);
         }
 
         THEN("every cell of the site is still free to build on") {
@@ -148,6 +164,27 @@ SCENARIO("A site's border is built when its size is set", "[site][border]") {
             return content == CellContent::Empty;
           }));
         }
+      }
+
+      WHEN("a site opens it several times") {
+        auto site = world.entity()
+                        .add<SiteBorder>(border)
+                        .set<SiteEntrances>({{{BorderSide::Top, 0},
+                                              {BorderSide::Top, 3},
+                                              {BorderSide::Left, 1}}})
+                        .set<Site>({.width = 4, .height = 2});
+
+        THEN("it has that many entrances") {
+          CHECK(entrancesOf(site).size() == 3);
+          CHECK(world.count<Border>() == 16);
+        }
+      }
+
+      WHEN("a site does not open it") {
+        auto site = world.entity().add<SiteBorder>(border).set<Site>(
+            {.width = 4, .height = 2});
+
+        THEN("the border is closed") { CHECK(entrancesOf(site).empty()); }
       }
     }
 

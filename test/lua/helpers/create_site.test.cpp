@@ -84,4 +84,24 @@ SCENARIO("create_site", "[helpers][lua]") {
       }
     }
   }
+
+  GIVEN("entrances, some past the end of their side") {
+    WHEN("a 4x2 site is created with them") {
+      auto site = create_site(world, "Eta", 4, 2, false, {}, "",
+                              {{BorderSide::Top, 3},
+                               {BorderSide::Top, 4},
+                               {BorderSide::Left, 1},
+                               {BorderSide::Left, 2},
+                               {BorderSide::Bottom, -1}});
+
+      THEN("only those on the border are kept") {
+        const auto &entrances = site.get<SiteEntrances>().entrances;
+        REQUIRE(entrances.size() == 2);
+        CHECK(entrances[0].side == BorderSide::Top);
+        CHECK(entrances[0].offset == 3);
+        CHECK(entrances[1].side == BorderSide::Left);
+        CHECK(entrances[1].offset == 1);
+      }
+    }
+  }
 }

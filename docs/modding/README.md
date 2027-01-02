@@ -90,12 +90,24 @@ return {
 All six pieces are required, but several can share a tile. A border with a missing
 tileset or piece is logged and skipped.
 
-`entrance` opens the top edge at column 3. It draws `connector` (an id from
+`entrance` is how the border looks where a site opens it. It draws `connector` (an id from
 `connectors.lua`) with `tileset` on top, so that tileset needs the same tile order as
-the connector's own. Without an `entrance`, the border is closed.
+the connector's own. Without an `entrance`, the border is always closed.
 
-A site gets its border from the last argument of `create_site`. The border stands just
-outside the site, so it takes up no building space.
+`create_site` takes the border's id and a list of entrances, so each site decides where
+its border opens and how often:
+
+```lua
+solcorp.helpers.create_site("Cape Canaveral", 20, 20, true, { "Buildings", "Connectors" }, "chain_link", {
+  { side = "top", offset = 3 },
+  { side = "left", offset = 10 },
+})
+```
+
+`side` is `top`, `right`, `bottom` or `left`; `offset` counts cells from the left or the
+top, starting at 0. An entrance past the end of its side is logged and skipped.
+
+The border stands just outside the site, so it takes up no building space.
 
 ## Lifecycle Handlers
 
