@@ -36,14 +36,26 @@ The second argument to `add_target_orbit_to_rocket` is the payload capacity in k
 
 ## Working with Textures
 
-Place texture files in your mod directory, then load them:
+Place texture files in your mod directory and declare them in `textures.lua`. `file` is relative to
+your mod directory:
 
 ```lua
-solcorp.helpers.create_texture("MyTextures", "my_sprite_sheet.png")
-
-local sprite = solcorp.helpers.clip_sprite_from_texture("MyTextures", x, y, w, h)
-building:setSprite(sprite)
+return {
+  my_factory = { file = "my_factory.png" },
+}
 ```
+
+Then cut the texture into equal tiles in `tilesets.lua`. The tile size must divide the texture
+evenly:
+
+```lua
+return {
+  my_factory = { texture = "my_factory", tile_size = 32 },
+}
+```
+
+Buildings and connectors refer to the tileset by name; see
+[Building Tiles](modding/README.md?id=building-tiles) and [Connectors](modding/README.md?id=connectors).
 
 ## Logging
 

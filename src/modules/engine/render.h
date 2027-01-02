@@ -72,10 +72,11 @@ enum SpriteFlip : uint8_t {
   Vertical = 2,
 };
 
+/// @brief Relationship from an entity with a Sprite to the texture it clips.
+/// entity --SpriteTexture--> texture entity
+struct SpriteTexture {};
+
 struct Sprite {
-  flecs::entity texture; // TODO: Replace this with a renderLayer relationship
-                         // to a texture entity, so that the sprite doesn't need
-                         // to know about the texture component
   uint32_t tile = 0;
   int x = 0;
   int y = 0;

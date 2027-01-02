@@ -80,13 +80,10 @@ solcorp.helpers.add_target_orbit_to_rocket(rocket, "Sun::Earth::Low Orbit", capa
 
 ### Textures & Sprites
 
-```lua
--- Load a texture (path relative to mod directory)
-solcorp.helpers.create_texture(texture_name, filename)
+There are no texture helpers. Textures and tilesets are declared as data in `textures.lua` and
+`tilesets.lua`; see [Working with Textures](modding/getting-started.md?id=working-with-textures).
 
--- Clip a sprite from a texture atlas (pixel coords)
-local sprite = solcorp.helpers.clip_sprite_from_texture(texture_name, x, y, w, h)
-```
+`Sprite` has no texture field, so a sprite created from Lua is not drawn.
 
 ### Contracts
 
