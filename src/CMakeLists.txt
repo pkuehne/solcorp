@@ -12,7 +12,7 @@ list(APPEND SolCorpSources
     modules/engine/render.cpp
     modules/lua/building_data.cpp
     modules/lua/connector_data.cpp
-    modules/lua/fence_data.cpp
+    modules/lua/border_data.cpp
     modules/lua/effect_data.cpp
     modules/lua/config.cpp
     modules/lua/entity.cpp
@@ -54,7 +54,7 @@ list(APPEND SolCorpSources
     modules/site/build_mode.cpp
     modules/site/building_tiles.cpp
     modules/site/connector.cpp
-    modules/site/fence.cpp
+    modules/site/border.cpp
     modules/site/rocket_prefab_window.cpp
     modules/site/helpers.cpp
     modules/site/placement.cpp
@@ -79,7 +79,7 @@ list(APPEND SolCorpHeaders
     modules/engine/render.h
     modules/lua/building_data.h
     modules/lua/connector_data.h
-    modules/lua/fence_data.h
+    modules/lua/border_data.h
     modules/lua/effect_data.h
     modules/lua/config.h
     modules/lua/entity.h
@@ -121,7 +121,7 @@ list(APPEND SolCorpHeaders
     modules/site/build_mode.h
     modules/site/building_tiles.h
     modules/site/connector.h
-    modules/site/fence.h
+    modules/site/border.h
     modules/site/rocket_prefab_window.h
     modules/site/helpers.h
     modules/site/placement.h

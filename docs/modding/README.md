@@ -68,9 +68,9 @@ return {
 `base` and `markings` name tilesets from `tilesets.lua`; `markings` is optional.
 A connector whose `base` tileset is missing is logged and skipped.
 
-## Fences
+## Borders
 
-Fences are declared in a mod's `fences.lua`, keyed by id:
+Borders are declared in a mod's `borders.lua`, keyed by id:
 
 ```lua
 return {
@@ -86,10 +86,10 @@ return {
 }
 ```
 
-All six pieces are required, but several can share a tile. A fence with a missing
+All six pieces are required, but several can share a tile. A border with a missing
 tileset or piece is logged and skipped.
 
-A site gets its fence from the last argument of `create_site`. The fence stands just
+A site gets its border from the last argument of `create_site`. The border stands just
 outside the site, so it takes up no building space.
 
 ## Lifecycle Handlers

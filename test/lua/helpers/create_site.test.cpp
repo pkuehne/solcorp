@@ -1,5 +1,5 @@
 #include "modules/lua/helpers.h"
-#include "modules/site/fence.h"
+#include "modules/site/border.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
@@ -60,27 +60,27 @@ SCENARIO("create_site", "[helpers][lua]") {
     }
   }
 
-  GIVEN("a fence type") {
+  GIVEN("a border type") {
     auto tileset = world.entity();
-    auto picket =
-        world.entity("Fences::picket").set<FenceTiles>(tileset, {.index = {}});
+    auto picket = world.entity("Borders::picket")
+                      .set<BorderTiles>(tileset, {.index = {}});
 
     WHEN("a site is created with it") {
       auto site = create_site(world, "Epsilon", 1, 1, false, {}, "picket");
 
-      THEN("the site is fenced with it") {
-        CHECK(site.target<SiteFence>() == picket);
-        CHECK(world.count<Fence>() == 8);
+      THEN("the site has that border") {
+        CHECK(site.target<SiteBorder>() == picket);
+        CHECK(world.count<Border>() == 8);
       }
     }
 
-    WHEN("a site is created with an unknown fence") {
+    WHEN("a site is created with an unknown border") {
       auto site = create_site(world, "Zeta", 1, 1, false, {}, "hedge");
 
       THEN("the site is created without one") {
         REQUIRE(site.is_valid());
-        CHECK_FALSE(site.has<SiteFence>(flecs::Wildcard));
-        CHECK(world.count<Fence>() == 0);
+        CHECK_FALSE(site.has<SiteBorder>(flecs::Wildcard));
+        CHECK(world.count<Border>() == 0);
       }
     }
   }

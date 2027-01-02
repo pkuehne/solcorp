@@ -1,4 +1,4 @@
--- Fence types for the core mod, keyed by id. Each piece is a tile index into
+-- Border types for the core mod, keyed by id. Each piece is a tile index into
 -- `tileset` (see tilesets.lua).
 return {
 	chain_link = {

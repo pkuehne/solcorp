@@ -1,8 +1,8 @@
 #include "site.h"
+#include "border.h"
 #include "build_mode.h"
 #include "building_tiles.h"
 #include "connector.h"
-#include "fence.h"
 #include "imgui.h"
 #include "modules/base/base.h"
 #include "modules/base/notification.h"
@@ -133,7 +133,7 @@ SiteModule::SiteModule(flecs::world &world) {
 
   // The retile system queries Site / SiteNeedsRelayout, registered above.
   registerConnectors(world);
-  registerFence(world);
+  registerBorder(world);
 
   // Register Systems
   world.system("Site Create Prefabs")

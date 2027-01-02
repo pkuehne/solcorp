@@ -1,4 +1,4 @@
-#include "modules/lua/fence_data.h"
+#include "modules/lua/border_data.h"
 #include "lua/data/temp_lua_file.h"
 #include "modules/lua/lua_data.h"
 #include <catch2/catch_test_macros.hpp>
@@ -8,13 +8,13 @@
 
 using solcorp::test::TempLuaFile;
 
-SCENARIO("parseFenceData reads fence types", "[fence][lua]") {
+SCENARIO("parseBorderData reads border types", "[border][lua]") {
   struct Case {
     std::string entry;
-    FenceDef expected;
+    BorderDef expected;
   };
 
-  GIVEN("a fences.lua with one entry") {
+  GIVEN("a borders.lua with one entry") {
     auto [entry, expected] = GENERATE(values<Case>({
         {R"({ tileset = "wood", horizontal = 7, vertical = 6, top_left = 5,
               top_right = 4, bottom_left = 3, bottom_right = 2 })",
@@ -32,13 +32,13 @@ SCENARIO("parseFenceData reads fence types", "[fence][lua]") {
     REQUIRE(lua.ok());
 
     WHEN("the data is parsed") {
-      auto fences = parseFenceData(lua.materialize());
+      auto borders = parseBorderData(lua.materialize());
 
       THEN("missing fields are left empty") {
-        REQUIRE(fences.size() == 1);
-        CHECK(fences[0].id == expected.id);
-        CHECK(fences[0].tileset == expected.tileset);
-        CHECK(fences[0].tiles == expected.tiles);
+        REQUIRE(borders.size() == 1);
+        CHECK(borders[0].id == expected.id);
+        CHECK(borders[0].tileset == expected.tileset);
+        CHECK(borders[0].tiles == expected.tiles);
       }
     }
   }
@@ -48,6 +48,6 @@ SCENARIO("parseFenceData reads fence types", "[fence][lua]") {
     LuaDataFile lua(file.path());
     REQUIRE(lua.ok());
 
-    THEN("it is skipped") { CHECK(parseFenceData(lua.materialize()).empty()); }
+    THEN("it is skipped") { CHECK(parseBorderData(lua.materialize()).empty()); }
   }
 }

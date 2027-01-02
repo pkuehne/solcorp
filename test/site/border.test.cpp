@@ -1,4 +1,4 @@
-#include "modules/site/fence.h"
+#include "modules/site/border.h"
 #include "modules/engine/render.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
@@ -6,11 +6,11 @@
 #include <flecs.h>
 #include <vector>
 
-SCENARIO("fenceAround", "[site][fence]") {
-  using enum FencePiece;
+SCENARIO("borderAround", "[site][border]") {
+  using enum BorderPiece;
   struct Case {
     Site site;
-    std::vector<FenceCell> expected;
+    std::vector<BorderCell> expected;
   };
 
   GIVEN("a site") {
@@ -42,22 +42,22 @@ SCENARIO("fenceAround", "[site][fence]") {
     }));
     CAPTURE(site.width, site.height);
 
-    THEN("the fence encloses it without covering any of its cells") {
-      CHECK(fenceAround(site) == expected);
+    THEN("the border encloses it without covering any of its cells") {
+      CHECK(borderAround(site) == expected);
     }
   }
 }
 
 namespace {
-struct FencePart {
+struct BorderPart {
   uint32_t index;
   Point position;
 };
 
-std::vector<FencePart> fenceParts(flecs::entity site) {
-  std::vector<FencePart> parts;
+std::vector<BorderPart> borderParts(flecs::entity site) {
+  std::vector<BorderPart> parts;
   site.children([&](flecs::entity child) {
-    if (child.has<Fence>()) {
+    if (child.has<Border>()) {
       parts.push_back({.index = child.get<Tile>(flecs::Wildcard).index,
                        .position = child.get<Transform>().relativePosition});
     }
@@ -66,21 +66,21 @@ std::vector<FencePart> fenceParts(flecs::entity site) {
 }
 } // namespace
 
-SCENARIO("A site's fence is built when its size is set", "[site][fence]") {
+SCENARIO("A site's border is built when its size is set", "[site][border]") {
   flecs::world world;
   world.import <SiteModule>();
 
-  GIVEN("a fence type") {
+  GIVEN("a border type") {
     auto tileset = world.entity().set<Tileset>({});
-    auto fence = world.entity().set<FenceTiles>(
+    auto border = world.entity().set<BorderTiles>(
         tileset, {.index = {10, 11, 12, 13, 14, 15}});
 
-    WHEN("a 1x1 site with that fence is created") {
-      auto site = world.entity().add<SiteFence>(fence).set<Site>(
+    WHEN("a 1x1 site with that border is created") {
+      auto site = world.entity().add<SiteBorder>(border).set<Site>(
           {.width = 1, .height = 1});
 
       THEN("each piece is its tile, placed outside the site") {
-        const auto parts = fenceParts(site);
+        const auto parts = borderParts(site);
         REQUIRE(parts.size() == 8);
         CHECK(parts.front().index == 12);
         CHECK(parts.front().position.x == -32);
@@ -93,22 +93,22 @@ SCENARIO("A site's fence is built when its size is set", "[site][fence]") {
       AND_WHEN("the site is resized") {
         site.set<Site>({.width = 3, .height = 2});
 
-        THEN("the old fence is replaced") {
-          CHECK(fenceParts(site).size() == 14);
+        THEN("the old border is replaced") {
+          CHECK(borderParts(site).size() == 14);
         }
       }
 
       AND_WHEN("the site is destroyed") {
         site.destruct();
 
-        THEN("its fence goes with it") { CHECK(world.count<Fence>() == 0); }
+        THEN("its border goes with it") { CHECK(world.count<Border>() == 0); }
       }
     }
 
-    WHEN("a site without a fence type is created") {
+    WHEN("a site without a border type is created") {
       auto site = world.entity().set<Site>({.width = 1, .height = 1});
 
-      THEN("it has no fence") { CHECK(fenceParts(site).empty()); }
+      THEN("it has no border") { CHECK(borderParts(site).empty()); }
     }
   }
 }

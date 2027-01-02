@@ -4,8 +4,8 @@
 #include "modules/engine/render.h"
 #include "modules/lua/entity.h"
 #include "modules/lua/lua_registry.h"
+#include "modules/site/border.h"
 #include "modules/site/connector.h"
-#include "modules/site/fence.h"
 #include "modules/site/helpers.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
@@ -16,14 +16,14 @@
 flecs::entity create_site(const flecs::world &world, const std::string &name,
                           uint8_t width, uint8_t height, bool make_current,
                           const std::vector<std::string> &buildable,
-                          const std::string &fence) {
+                          const std::string &border) {
   auto site = world.entity(name.c_str());
-  if (!fence.empty()) {
-    auto fence_e = world.lookup(("Fences::" + fence).c_str());
-    if (fence_e.is_valid()) {
-      site.add<SiteFence>(fence_e);
+  if (!border.empty()) {
+    auto border_e = world.lookup(("Borders::" + border).c_str());
+    if (border_e.is_valid()) {
+      site.add<SiteBorder>(border_e);
     } else {
-      spdlog::error("Site '{}': fence 'Fences::{}' not found", name, fence);
+      spdlog::error("Site '{}': border 'Borders::{}' not found", name, border);
     }
   }
   site.set<Site>({.width = width, .height = height})
@@ -226,9 +226,9 @@ static int create_site_wrapper(lua_State *L) {
       lua_pop(L, 1);
     }
   }
-  const char *fence = luaL_optstring(L, 6, "");
+  const char *border = luaL_optstring(L, 6, "");
   lua_push_entity(L, create_site(*lua_get_world(L), name, width, height,
-                                 make_current, buildable, fence));
+                                 make_current, buildable, border));
   return 1;
 }
 

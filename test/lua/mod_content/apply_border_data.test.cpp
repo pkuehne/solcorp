@@ -1,7 +1,7 @@
 #include "../helpers/setup_helpers.h"
 #include "modules/engine/render.h"
 #include "modules/lua/mod_content.h"
-#include "modules/site/fence.h"
+#include "modules/site/border.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <flecs.h>
@@ -9,7 +9,7 @@
 #include <array>
 #include <string>
 
-SCENARIO("applyFenceData creates fence types", "[fence][mod_content][lua]") {
+SCENARIO("applyBorderData creates border types", "[border][mod_content][lua]") {
   flecs::world world;
   run_site_prefab_setup(world);
   auto texture = world.entity().set<Texture>({.width = 64, .height = 32});
@@ -21,37 +21,37 @@ SCENARIO("applyFenceData creates fence types", "[fence][mod_content][lua]") {
   auto wood = addTileset("Tilesets::wood");
   auto brick = addTileset("Tilesets::brick");
 
-  GIVEN("a fence that reuses tiles between pieces") {
-    FenceDef picket{
+  GIVEN("a border that reuses tiles between pieces") {
+    BorderDef picket{
         .id = "picket", .tileset = "wood", .tiles = {0, 1, 1, 1, 1, 1}};
 
     WHEN("it is applied") {
-      applyFenceData(world, {picket});
-      auto fence = world.lookup("Fences::picket");
+      applyBorderData(world, {picket});
+      auto border = world.lookup("Borders::picket");
 
       THEN("it holds its tile indices against the tileset") {
-        REQUIRE(fence.is_valid());
-        CHECK(fence.target<FenceTiles>() == wood);
-        CHECK(fence.get<FenceTiles>(wood).index ==
+        REQUIRE(border.is_valid());
+        CHECK(border.target<BorderTiles>() == wood);
+        CHECK(border.get<BorderTiles>(wood).index ==
               std::array<uint32_t, 6>{0, 1, 1, 1, 1, 1});
       }
 
       AND_WHEN("it is reapplied with another tileset") {
         picket.tileset = "brick";
-        applyFenceData(world, {picket});
+        applyBorderData(world, {picket});
 
         THEN("the new tileset replaces the old one") {
-          CHECK(fence.target<FenceTiles>() == brick);
-          CHECK_FALSE(fence.has<FenceTiles>(wood));
+          CHECK(border.target<BorderTiles>() == brick);
+          CHECK_FALSE(border.has<BorderTiles>(wood));
         }
       }
     }
   }
 
-  GIVEN("an invalid fence") {
+  GIVEN("an invalid border") {
     struct Case {
       std::string problem;
-      FenceDef def;
+      BorderDef def;
     };
     auto [problem, def] = GENERATE(values<Case>({
         {"unknown tileset",
@@ -66,10 +66,10 @@ SCENARIO("applyFenceData creates fence types", "[fence][mod_content][lua]") {
     CAPTURE(problem);
 
     WHEN("it is applied") {
-      applyFenceData(world, {def});
+      applyBorderData(world, {def});
 
       THEN("it is skipped") {
-        CHECK_FALSE(world.lookup("Fences::bad").is_valid());
+        CHECK_FALSE(world.lookup("Borders::bad").is_valid());
       }
     }
   }

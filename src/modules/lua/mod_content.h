@@ -15,10 +15,10 @@
 #pragma once
 
 #include "modules/engine/render.h" // Sprite
+#include "modules/lua/border_data.h"
 #include "modules/lua/building_data.h"
 #include "modules/lua/connector_data.h"
 #include "modules/lua/effect_data.h"
-#include "modules/lua/fence_data.h"
 #include "modules/lua/rocket_data.h"
 #include "modules/lua/texture_data.h"
 #include "modules/lua/tile_data.h"
@@ -122,10 +122,11 @@ void applyTilesetData(flecs::world &world,
 void applyConnectorData(flecs::world &world,
                         const std::vector<ConnectorDef> &connectors);
 
-/// @brief Create Fences::<id> for each definition, linked to its tileset. A
+/// @brief Create Borders::<id> for each definition, linked to its tileset. A
 /// definition whose tileset is missing, or that lacks a valid tile for any
 /// piece, is logged and skipped.
-void applyFenceData(flecs::world &world, const std::vector<FenceDef> &fences);
+void applyBorderData(flecs::world &world,
+                     const std::vector<BorderDef> &borders);
 
 /// @brief Create a building prefab (sprite + facilities) for each definition.
 void applyBuildingData(flecs::world &world,

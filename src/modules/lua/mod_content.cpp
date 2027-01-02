@@ -258,25 +258,26 @@ std::string roleNames(const std::vector<TileRole> &roles) {
 
 } // namespace
 
-void applyFenceData(flecs::world &world, const std::vector<FenceDef> &fences) {
-  auto fences_node = world.entity("Fences");
-  for (const auto &def : fences) {
+void applyBorderData(flecs::world &world,
+                     const std::vector<BorderDef> &borders) {
+  auto borders_node = world.entity("Borders");
+  for (const auto &def : borders) {
     auto tileset = world.lookup(("Tilesets::" + def.tileset).c_str());
     if (!tileset.is_valid() || !tileset.has<Tileset>()) {
-      spdlog::error("Skipping fence '{}': tileset '{}' not found", def.id,
+      spdlog::error("Skipping border '{}': tileset '{}' not found", def.id,
                     def.tileset);
       continue;
     }
 
     const uint32_t count = tileCount(tileset);
-    FenceTiles tiles;
+    BorderTiles tiles;
     bool valid = true;
-    for (size_t piece = 0; piece < FENCE_PIECE_COUNT; ++piece) {
+    for (size_t piece = 0; piece < BORDER_PIECE_COUNT; ++piece) {
       const auto index = def.tiles.at(piece);
       if (!index || *index < 0 || std::cmp_greater_equal(*index, count)) {
-        spdlog::error("Skipping fence '{}': no valid tile for '{}' (tileset "
+        spdlog::error("Skipping border '{}': no valid tile for '{}' (tileset "
                       "'{}' has {} tiles)",
-                      def.id, FENCE_PIECE_KEYS.at(piece), def.tileset, count);
+                      def.id, BORDER_PIECE_KEYS.at(piece), def.tileset, count);
         valid = false;
         break;
       }
@@ -286,9 +287,9 @@ void applyFenceData(flecs::world &world, const std::vector<FenceDef> &fences) {
       continue;
     }
 
-    flecs::entity fence;
-    world.scope(fences_node, [&] { fence = world.entity(def.id.c_str()); });
-    fence.set<FenceTiles>(tileset, tiles);
+    flecs::entity border;
+    world.scope(borders_node, [&] { border = world.entity(def.id.c_str()); });
+    border.set<BorderTiles>(tileset, tiles);
   }
 }
 
@@ -559,7 +560,7 @@ void loadModContent(flecs::world &world) {
     mergeModDataFile(registry, "tilesets", mod, "tilesets.lua");
     mergeModDataFile(registry, "buildings", mod, "buildings.lua");
     mergeModDataFile(registry, "connectors", mod, "connectors.lua");
-    mergeModDataFile(registry, "fences", mod, "fences.lua");
+    mergeModDataFile(registry, "borders", mod, "borders.lua");
     mergeModDataFile(registry, "tiles", mod, "tiles.lua");
     mergeModDataFile(registry, "rockets", mod, "rockets.lua");
     mergeModDataFile(registry, "effects", mod, "effects.lua");
@@ -572,7 +573,7 @@ void loadModContent(flecs::world &world) {
   applyTextureData(world, selectTextures(registry));
   applyTilesetData(world, selectTilesets(registry));
   applyConnectorData(world, parseConnectorData(registry.merged("connectors")));
-  applyFenceData(world, parseFenceData(registry.merged("fences")));
+  applyBorderData(world, parseBorderData(registry.merged("borders")));
   applyBuildingData(world, buildings);
   applyTileData(world, selectBuildingTiles(registry));
   applyRocketData(world, rockets);
