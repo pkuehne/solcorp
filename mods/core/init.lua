@@ -37,7 +37,7 @@ local function on_start()
 		true,
 		{ "Buildings", "Connectors" },
 		"chain_link",
-		{ { side = "top", offset = 3 } }
+		{ { side = "top", offset = 3 }, { side = "bottom", offset = 3 } }
 	)
 end
 

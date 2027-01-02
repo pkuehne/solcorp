@@ -14,7 +14,11 @@ bool OccupancyGrid::inBounds(int x, int y) const {
 
 CellContent OccupancyGrid::at(int x, int y) const {
   if (!inBounds(x, y)) {
-    return CellContent::Empty;
+    const bool open =
+        std::ranges::any_of(openings, [&](const BorderCell &cell) {
+          return cell.x == x && cell.y == y;
+        });
+    return open ? CellContent::Connector : CellContent::Empty;
   }
   return cells[(static_cast<size_t>(y) * width) + static_cast<size_t>(x)];
 }
@@ -168,7 +172,8 @@ OccupancyGrid buildOccupancyGrid(flecs::entity site) {
       .height = dimensions.height,
       .cells = std::vector<CellContent>(static_cast<size_t>(dimensions.width) *
                                             dimensions.height,
-                                        CellContent::Empty)};
+                                        CellContent::Empty),
+      .openings = borderOpenings(site)};
 
   auto fill = [&grid](int x, int y, CellContent content) {
     if (grid.inBounds(x, y)) {
