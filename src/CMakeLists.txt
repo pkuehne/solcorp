@@ -53,6 +53,7 @@ list(APPEND SolCorpSources
     modules/site/build_mode.cpp
     modules/site/building_tiles.cpp
     modules/site/connector.cpp
+    modules/site/fence.cpp
     modules/site/rocket_prefab_window.cpp
     modules/site/helpers.cpp
     modules/site/placement.cpp
@@ -118,6 +119,7 @@ list(APPEND SolCorpHeaders
     modules/site/build_mode.h
     modules/site/building_tiles.h
     modules/site/connector.h
+    modules/site/fence.h
     modules/site/rocket_prefab_window.h
     modules/site/helpers.h
     modules/site/placement.h
