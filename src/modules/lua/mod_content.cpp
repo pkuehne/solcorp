@@ -256,6 +256,57 @@ std::string roleNames(const std::vector<TileRole> &roles) {
 
 } // namespace
 
+void applyBorderData(flecs::world &world,
+                     const std::vector<BorderDef> &borders) {
+  auto borders_node = world.entity("Borders");
+  for (const auto &def : borders) {
+    auto tileset = world.lookup(("Tilesets::" + def.tileset).c_str());
+    if (!tileset.is_valid() || !tileset.has<Tileset>()) {
+      spdlog::error("Skipping border '{}': tileset '{}' not found", def.id,
+                    def.tileset);
+      continue;
+    }
+
+    const uint32_t count = tileCount(tileset);
+    BorderTiles tiles;
+    bool valid = true;
+    for (size_t piece = 0; piece < BORDER_PIECE_COUNT; ++piece) {
+      const auto index = def.tiles.at(piece);
+      if (!index || *index < 0 || std::cmp_greater_equal(*index, count)) {
+        spdlog::error("Skipping border '{}': no valid tile for '{}' (tileset "
+                      "'{}' has {} tiles)",
+                      def.id, BORDER_PIECE_KEYS.at(piece), def.tileset, count);
+        valid = false;
+        break;
+      }
+      tiles.index.at(piece) = static_cast<uint32_t>(*index);
+    }
+    if (!valid) {
+      continue;
+    }
+
+    flecs::entity border;
+    world.scope(borders_node, [&] { border = world.entity(def.id.c_str()); });
+    border.set<BorderTiles>(tileset, tiles)
+        .remove<EntranceConnector>(flecs::Wildcard)
+        .remove<EntranceTileset>(flecs::Wildcard);
+
+    if (const auto &entrance = def.entrance) {
+      auto connector =
+          world.lookup(("Prefabs::Connectors::" + entrance->connector).c_str());
+      auto gate = world.lookup(("Tilesets::" + entrance->tileset).c_str());
+      if (!connector.is_valid() || !connector.has<ConnectorTile>() ||
+          !gate.is_valid() || !gate.has<Tileset>()) {
+        spdlog::error("Border '{}' has no entrance: connector '{}' or tileset "
+                      "'{}' not found",
+                      def.id, entrance->connector, entrance->tileset);
+        continue;
+      }
+      border.add<EntranceConnector>(connector).add<EntranceTileset>(gate);
+    }
+  }
+}
+
 void applyTileData(flecs::world &world,
                    const std::vector<BuildingTilesDef> &buildings) {
   for (const auto &def : buildings) {
@@ -523,6 +574,7 @@ void loadModContent(flecs::world &world) {
     mergeModDataFile(registry, "tilesets", mod, "tilesets.lua");
     mergeModDataFile(registry, "buildings", mod, "buildings.lua");
     mergeModDataFile(registry, "connectors", mod, "connectors.lua");
+    mergeModDataFile(registry, "borders", mod, "borders.lua");
     mergeModDataFile(registry, "tiles", mod, "tiles.lua");
     mergeModDataFile(registry, "rockets", mod, "rockets.lua");
     mergeModDataFile(registry, "effects", mod, "effects.lua");
@@ -535,6 +587,7 @@ void loadModContent(flecs::world &world) {
   applyTextureData(world, selectTextures(registry));
   applyTilesetData(world, selectTilesets(registry));
   applyConnectorData(world, parseConnectorData(registry.merged("connectors")));
+  applyBorderData(world, parseBorderData(registry.merged("borders")));
   applyBuildingData(world, buildings);
   applyTileData(world, selectBuildingTiles(registry));
   applyRocketData(world, rockets);

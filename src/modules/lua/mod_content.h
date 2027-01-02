@@ -15,6 +15,7 @@
 #pragma once
 
 #include "modules/engine/render.h" // Sprite
+#include "modules/lua/border_data.h"
 #include "modules/lua/building_data.h"
 #include "modules/lua/connector_data.h"
 #include "modules/lua/effect_data.h"
@@ -119,6 +120,13 @@ void applyTilesetData(flecs::world &world,
 /// logged and skipped; a missing markings tileset is logged and left out.
 void applyConnectorData(flecs::world &world,
                         const std::vector<ConnectorDef> &connectors);
+
+/// @brief Create Borders::<id> for each definition, linked to its tileset. A
+/// definition whose tileset is missing, or that lacks a valid tile for any
+/// piece, is logged and skipped; one whose entrance names a missing connector
+/// or tileset is logged and left without an entrance.
+void applyBorderData(flecs::world &world,
+                     const std::vector<BorderDef> &borders);
 
 /// @brief Create a building prefab (sprite + facilities) for each definition.
 void applyBuildingData(flecs::world &world,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "border.h"
 #include "site.h"
 #include <cstdint>
 #include <flecs.h>
@@ -27,10 +28,12 @@ enum class CellContent : uint8_t { Empty, Building, Connector };
 struct OccupancyGrid {
   uint8_t width = 0;
   uint8_t height = 0;
-  std::vector<CellContent> cells; // row-major
+  std::vector<CellContent> cells;     // row-major
+  std::vector<BorderCell> openings{}; // just outside the site
 
   [[nodiscard]] bool inBounds(int x, int y) const;
-  /// @returns CellContent::Empty for out-of-bounds cells
+  /// @returns Connector for an opening in the border, and Empty for any other
+  /// out-of-bounds cell
   [[nodiscard]] CellContent at(int x, int y) const;
 };
 
@@ -50,7 +53,8 @@ enum class PlacementResult : uint8_t {
 ///
 /// Every cell must be in bounds and empty. A building needs one cell
 /// orthogonally next to a connector; a connector run needs one cell next to a
-/// connector or building, unless the site is empty.
+/// connector or building, unless the site is empty. An opening in the border
+/// counts as a connector.
 PlacementResult canPlace(const OccupancyGrid &grid, PlacementKind kind,
                          SiteLocation origin, Footprint footprint);
 

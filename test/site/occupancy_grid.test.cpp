@@ -1,3 +1,4 @@
+#include "modules/site/border.h"
 #include "modules/site/connector.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
@@ -95,6 +96,31 @@ SCENARIO("buildOccupancyGrid", "[site][placement]") {
 
       THEN("the building fills one cell") {
         CHECK(render(grid) == std::vector<std::string>{"..B"});
+      }
+    }
+  }
+
+  GIVEN("a site whose border has an opening") {
+    flecs::world world;
+    world.import <SiteModule>();
+    auto road = world.prefab().set<ConnectorTile>({});
+    auto border = world.entity()
+                      .set<BorderTiles>(world.entity(), {})
+                      .add<EntranceConnector>(road)
+                      .add<EntranceTileset>(world.entity());
+    auto site = world.entity()
+                    .add<SiteBorder>(border)
+                    .set<SiteEntrances>({{{BorderSide::Top, 1}}})
+                    .set<Site>({.width = 3, .height = 1});
+
+    WHEN("its occupancy grid is built") {
+      const OccupancyGrid grid = buildOccupancyGrid(site);
+
+      THEN("only the opening counts as a connector") {
+        CHECK(grid.at(1, -1) == CellContent::Connector);
+        CHECK(grid.at(0, -1) == CellContent::Empty);
+        CHECK(grid.at(1, 1) == CellContent::Empty);
+        CHECK(render(grid) == std::vector<std::string>{"..."});
       }
     }
   }

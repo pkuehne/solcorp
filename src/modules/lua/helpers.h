@@ -1,5 +1,6 @@
 #pragma once
 
+#include "modules/site/border.h"
 #include "modules/site/connector.h"
 #include <flecs.h>
 #include <lua.hpp>
@@ -29,10 +30,16 @@ flecs::entity create_prefab_under(const flecs::world &world,
 
 /// @param buildable Prefab categories (names under Prefabs::) the player may
 /// build on the site; unknown names are logged and skipped
+/// @param border Border type (a name under Borders::) to put around the site;
+/// empty for none
+/// @param entrances Openings in the border; any past the end of their side are
+/// logged and skipped
 flecs::entity create_site(const flecs::world &world, const std::string &name,
                           uint8_t width, uint8_t height,
                           bool make_current = false,
-                          const std::vector<std::string> &buildable = {});
+                          const std::vector<std::string> &buildable = {},
+                          const std::string &border = "",
+                          const std::vector<Entrance> &entrances = {});
 flecs::entity create_rocket(const flecs::world &world, const RocketName &name,
                             const RocketPrefabType &prefab,
                             flecs::entity parent = flecs::entity());

@@ -30,7 +30,15 @@ local function on_start()
 	-- buildings.lua, loaded and applied by the engine before on_start runs.
 
 	-- Create a new site
-	solcorp.helpers.create_site("Cape Canaveral", 20, 20, true, { "Buildings", "Connectors" })
+	solcorp.helpers.create_site(
+		"Cape Canaveral",
+		20,
+		20,
+		true,
+		{ "Buildings", "Connectors" },
+		"chain_link",
+		{ { side = "top", offset = 3 }, { side = "bottom", offset = 3 } }
+	)
 end
 
 get_random_contract_name = function()

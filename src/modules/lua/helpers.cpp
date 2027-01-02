@@ -4,21 +4,49 @@
 #include "modules/engine/render.h"
 #include "modules/lua/entity.h"
 #include "modules/lua/lua_registry.h"
+#include "modules/site/border.h"
 #include "modules/site/connector.h"
 #include "modules/site/helpers.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
 #include "spdlog/spdlog.h"
+#include <array>
 #include <flecs.h>
 #include <modules/rocket/rocket_module.h>
 
 flecs::entity create_site(const flecs::world &world, const std::string &name,
                           uint8_t width, uint8_t height, bool make_current,
-                          const std::vector<std::string> &buildable) {
-  auto site = world.entity(name.c_str())
-                  .set<Site>({.width = width, .height = height})
-                  .set<Transform>({})
-                  .add<SiteNeedsRelayout>();
+                          const std::vector<std::string> &buildable,
+                          const std::string &border,
+                          const std::vector<Entrance> &entrances) {
+  auto site = world.entity(name.c_str());
+  if (!border.empty()) {
+    auto border_e = world.lookup(("Borders::" + border).c_str());
+    if (border_e.is_valid()) {
+      site.add<SiteBorder>(border_e);
+    } else {
+      spdlog::error("Site '{}': border 'Borders::{}' not found", name, border);
+    }
+  }
+  SiteEntrances openings;
+  for (const auto &entrance : entrances) {
+    const bool horizontal =
+        entrance.side == BorderSide::Top || entrance.side == BorderSide::Bottom;
+    const int length = horizontal ? width : height;
+    if (entrance.offset < 0 || entrance.offset >= length) {
+      spdlog::error(
+          "Site '{}': skipping entrance at offset {}, its side has {} cells",
+          name, entrance.offset, length);
+      continue;
+    }
+    openings.entrances.push_back(entrance);
+  }
+  if (!openings.entrances.empty()) {
+    site.set<SiteEntrances>(openings);
+  }
+  site.set<Site>({.width = width, .height = height})
+      .set<Transform>({})
+      .add<SiteNeedsRelayout>();
   if (make_current) {
     site.add<CurrentSite>();
   }
@@ -201,6 +229,10 @@ std::vector<flecs::entity> get_all_active_contracts(const flecs::world &world) {
 
 // --- lua_CFunction wrappers ---
 
+/// Null-terminated for luaL_checkoption, in BorderSide order
+static constexpr std::array<const char *, 5> BORDER_SIDE_NAMES{
+    "top", "right", "bottom", "left", nullptr};
+
 static int create_site_wrapper(lua_State *L) {
   const char *name = luaL_checkstring(L, 1);
   auto width = (uint32_t)luaL_checkinteger(L, 2);
@@ -216,8 +248,26 @@ static int create_site_wrapper(lua_State *L) {
       lua_pop(L, 1);
     }
   }
+  const char *border = luaL_optstring(L, 6, "");
+  std::vector<Entrance> entrances;
+  if (!lua_isnoneornil(L, 7)) {
+    luaL_checktype(L, 7, LUA_TTABLE);
+    const auto count = static_cast<lua_Integer>(lua_rawlen(L, 7));
+    for (lua_Integer i = 1; i <= count; ++i) {
+      lua_rawgeti(L, 7, i);
+      luaL_checktype(L, -1, LUA_TTABLE);
+      lua_getfield(L, -1, "side");
+      const int side =
+          luaL_checkoption(L, -1, nullptr, BORDER_SIDE_NAMES.data());
+      lua_getfield(L, -2, "offset");
+      entrances.push_back(
+          {.side = static_cast<BorderSide>(side),
+           .offset = static_cast<int>(luaL_checkinteger(L, -1))});
+      lua_pop(L, 3);
+    }
+  }
   lua_push_entity(L, create_site(*lua_get_world(L), name, width, height,
-                                 make_current, buildable));
+                                 make_current, buildable, border, entrances));
   return 1;
 }
 

@@ -169,3 +169,52 @@ SCENARIO("canPlace for connectors", "[site][placement]") {
     }
   }
 }
+
+SCENARIO("canPlace beside an opening in the border", "[site][placement]") {
+  struct Case {
+    PlacementKind kind;
+    SiteLocation origin;
+    Footprint footprint;
+    PlacementResult expected;
+  };
+  using enum PlacementKind;
+
+  GIVEN("a site with a lone building and openings above (1, 0) and left of "
+        "(0, 2)") {
+    auto grid = gridFrom({
+        ".....",
+        ".....",
+        ".....",
+        "....B",
+    });
+    grid.openings = {{.x = 1, .y = -1, .piece = BorderPiece::Horizontal},
+                     {.x = -1, .y = 2, .piece = BorderPiece::Vertical}};
+
+    auto [kind, origin, footprint, expected] = GENERATE(values<Case>({
+        // starts a road at either opening
+        {Connector, {.x = 1, .y = 0}, {.w = 1, .h = 1}, PlacementResult::Ok},
+        {Connector, {.x = 0, .y = 2}, {.w = 3, .h = 1}, PlacementResult::Ok},
+        // diagonal to an opening
+        {Connector,
+         {.x = 2, .y = 0},
+         {.w = 1, .h = 1},
+         PlacementResult::ConnectorNotConnected},
+        // on the closed part of the border
+        {Connector,
+         {.x = 4, .y = 0},
+         {.w = 1, .h = 1},
+         PlacementResult::ConnectorNotConnected},
+        // a building can front onto an opening
+        {Building, {.x = 0, .y = 0}, {.w = 2, .h = 2}, PlacementResult::Ok},
+        {Building,
+         {.x = 2, .y = 0},
+         {.w = 2, .h = 2},
+         PlacementResult::NotConnectedToRoad},
+    }));
+    CAPTURE(kind, origin.x, origin.y, footprint.w, footprint.h);
+
+    THEN("placing it gives the expected result") {
+      CHECK(canPlace(grid, kind, origin, footprint) == expected);
+    }
+  }
+}

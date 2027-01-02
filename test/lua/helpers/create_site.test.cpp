@@ -1,4 +1,5 @@
 #include "modules/lua/helpers.h"
+#include "modules/site/border.h"
 #include "modules/site/placement.h"
 #include "modules/site/site.h"
 #include <catch2/catch_test_macros.hpp>
@@ -55,6 +56,51 @@ SCENARIO("create_site", "[helpers][lua]") {
 
       THEN("nothing is buildable on it") {
         CHECK_FALSE(site.has<Buildable>(flecs::Wildcard));
+      }
+    }
+  }
+
+  GIVEN("a border type") {
+    auto tileset = world.entity();
+    auto picket = world.entity("Borders::picket")
+                      .set<BorderTiles>(tileset, {.index = {}});
+
+    WHEN("a site is created with it") {
+      auto site = create_site(world, "Epsilon", 1, 1, false, {}, "picket");
+
+      THEN("the site has that border") {
+        CHECK(site.target<SiteBorder>() == picket);
+        CHECK(world.count<Border>() == 8);
+      }
+    }
+
+    WHEN("a site is created with an unknown border") {
+      auto site = create_site(world, "Zeta", 1, 1, false, {}, "hedge");
+
+      THEN("the site is created without one") {
+        REQUIRE(site.is_valid());
+        CHECK_FALSE(site.has<SiteBorder>(flecs::Wildcard));
+        CHECK(world.count<Border>() == 0);
+      }
+    }
+  }
+
+  GIVEN("entrances, some past the end of their side") {
+    WHEN("a 4x2 site is created with them") {
+      auto site = create_site(world, "Eta", 4, 2, false, {}, "",
+                              {{BorderSide::Top, 3},
+                               {BorderSide::Top, 4},
+                               {BorderSide::Left, 1},
+                               {BorderSide::Left, 2},
+                               {BorderSide::Bottom, -1}});
+
+      THEN("only those on the border are kept") {
+        const auto &entrances = site.get<SiteEntrances>().entrances;
+        REQUIRE(entrances.size() == 2);
+        CHECK(entrances[0].side == BorderSide::Top);
+        CHECK(entrances[0].offset == 3);
+        CHECK(entrances[1].side == BorderSide::Left);
+        CHECK(entrances[1].offset == 1);
       }
     }
   }

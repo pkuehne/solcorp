@@ -47,6 +47,7 @@ add_executable(unit_test
   lua/data/texture_data.test.cpp
   lua/data/tileset_data.test.cpp
   lua/data/connector_data.test.cpp
+  lua/data/border_data.test.cpp
   lua/data/tile_data.test.cpp
   lua/data/rocket_data.test.cpp
   lua/data/effect_data.test.cpp
@@ -55,6 +56,7 @@ add_executable(unit_test
   lua/mod_content/apply_effect_data.test.cpp
   lua/mod_content/apply_tileset_data.test.cpp
   lua/mod_content/apply_connector_data.test.cpp
+  lua/mod_content/apply_border_data.test.cpp
   lua/mod_content/apply_tile_data.test.cpp
   lua/mod_content/create_texture.test.cpp
   lua/mod_content/create_building_prefab.test.cpp
@@ -81,6 +83,7 @@ add_executable(unit_test
   site/connector_tiling.test.cpp
   site/build_mode.test.cpp
   site/building_tiles.test.cpp
+  site/border.test.cpp
   site/hover_cell.test.cpp
   site/placement_footprint.test.cpp
   site/place_building_action.test.cpp

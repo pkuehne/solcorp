@@ -68,6 +68,47 @@ return {
 `base` and `markings` name tilesets from `tilesets.lua`; `markings` is optional.
 A connector whose `base` tileset is missing is logged and skipped.
 
+## Borders
+
+Borders are declared in a mod's `borders.lua`, keyed by id:
+
+```lua
+return {
+  chain_link = {
+    tileset = "site_fence", -- from tilesets.lua; every index refers to it
+    horizontal = 0,
+    vertical = 1,
+    top_left = 2,
+    top_right = 3,
+    bottom_left = 4,
+    bottom_right = 5,
+    entrance = { connector = "road", tileset = "site_gate" }, -- optional
+  },
+}
+```
+
+All six pieces are required, but several can share a tile. A border with a missing
+tileset or piece is logged and skipped.
+
+`entrance` is how the border looks where a site opens it. It draws `connector` (an id from
+`connectors.lua`) with `tileset` on top, so that tileset needs the same tile order as
+the connector's own. Without an `entrance`, the border is always closed.
+
+`create_site` takes the border's id and a list of entrances, so each site decides where
+its border opens and how often:
+
+```lua
+solcorp.helpers.create_site("Cape Canaveral", 20, 20, true, { "Buildings", "Connectors" }, "chain_link", {
+  { side = "top", offset = 3 },
+  { side = "left", offset = 10 },
+})
+```
+
+`side` is `top`, `right`, `bottom` or `left`; `offset` counts cells from the left or the
+top, starting at 0. An entrance past the end of its side is logged and skipped.
+
+The border stands just outside the site, so it takes up no building space.
+
 ## Lifecycle Handlers
 
 Register handlers on the `solcorp.script.handlers` table:
